@@ -22,7 +22,7 @@ namespace FileConverter
         public static readonly string[] CompatibleInputExtensions = {
             "3gp","3gpp","aac","aiff","ape","arw","avi","avif","bik","bmp","cda","cr2","dds","dng","doc","docx",
             "exr","flac","flv","gif","heic","ico","jfif","jpg","jpeg","m4a","m4b","m4v","mkv","mov","mp3","mp4",
-            "mpg","mpeg","nef","odp","ods","odt","oga","ogg","ogv","opus","pdf","png","ppt","pptx","psd",
+            "mpg","mpeg","nef","odp","ods","odt","oga","ogg","ogv","opus","pdf","png","ppt","pptx","psd","rtf","csv",
             "raf", "rm","svg","tga","tif","tiff", "ts", "vob","wav","webm","webp","wma","wmv","xls","xlsx"
         };
 
@@ -92,6 +92,8 @@ namespace FileConverter
                     return InputCategoryNames.AnimatedImage;
 
                 case "pdf":
+                case "rtf":
+                case "csv":
                 case "doc":
                 case "docx":
                 case "ppt":
@@ -217,6 +219,8 @@ namespace FileConverter
                 case OutputType.Ico:
                 case OutputType.Jpg:
                 case OutputType.Png:
+                case OutputType.Bmp:
+                case OutputType.Tiff:
                 case OutputType.Webp:
                     return category == InputCategoryNames.Image || category == InputCategoryNames.Document || category == InputCategoryNames.AnimatedImage;
 
@@ -274,6 +278,12 @@ namespace FileConverter
         /// source: http://www.codeproject.com/Articles/26520/Getting-Office-s-Version
         public static bool IsMicrosoftOfficeApplicationAvailable(ConversionJobs.ConversionJob_Office.ApplicationName application)
         {
+            // Şak Çevirici: sürümden bağımsız ProgID kontrolü (Click-to-Run, 32/64 bit dahil).
+            if (OfficeAutomation.IsMicrosoftOfficeAvailable(application))
+            {
+                return true;
+            }
+
             string registryKeyPattern = @"Software\Microsoft\Windows\CurrentVersion\App Paths\";
             switch (application)
             {
@@ -325,6 +335,7 @@ namespace FileConverter
                 case "doc":
                 case "docx":
                 case "odt":
+                case "rtf":
                     return ConversionJob_Office.ApplicationName.Word;
 
                 case "ppt":
@@ -335,6 +346,7 @@ namespace FileConverter
                 case "ods":
                 case "xls":
                 case "xlsx":
+                case "csv":
                     return ConversionJob_Office.ApplicationName.Excel;
             }
 

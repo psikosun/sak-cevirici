@@ -38,7 +38,7 @@ namespace FileConverter
         private static readonly Version Version = new Version()
                                                       {
                                                           Major = 1,
-                                                          Minor = 1,
+                                                          Minor = 2,
                                                           Patch = 0,
                                                       };
 
@@ -49,6 +49,10 @@ namespace FileConverter
         private bool showSettings;
         private bool showHelp;
         private string specialCommand;
+        private bool showChooser;
+        private string chooserTarget;
+        private string formatReportPath;
+        private List<string> chooserFiles = new List<string>();
 
         [DllImport("kernel32.dll")]
         static extern bool AttachConsole(uint dwProcessId);
@@ -86,6 +90,9 @@ namespace FileConverter
         {
             base.OnStartup(e);
 
+            // Şak Çevirici: hiçbir hata programı sessizce kapatmasın; günlüğe yaz ve Türkçe mesaj göster.
+            CrashHandler.Install(this);
+
             // Redirect standard output to the parent process in case the application is launch from command line.
             AttachConsole(ATTACH_PARENT_PROCESS);
             
@@ -95,6 +102,29 @@ namespace FileConverter
 
             // Navigate to the wanted view.
             INavigationService navigationService = Ioc.Default.GetRequiredService<INavigationService>();
+
+            if (this.formatReportPath != null)
+            {
+                try
+                {
+                    File.WriteAllText(this.formatReportPath, Chooser.ChooseWindow.BuildReport(this.chooserFiles), new System.Text.UTF8Encoding(true));
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogError($"Rapor yazılamadı: {exception}");
+                }
+
+                Application.AskForShutdown();
+                return;
+            }
+
+            if (this.showChooser)
+            {
+                Chooser.ChooseWindow chooseWindow = new Chooser.ChooseWindow(this.chooserFiles, this.chooserTarget);
+                this.MainWindow = chooseWindow;
+                chooseWindow.Show();
+                return;
+            }
 
             if (this.showHelp)
             {
@@ -239,8 +269,8 @@ namespace FileConverter
 
             if (args.Length == 1)
             {
-                // Display help windows to explain that this application is a context menu extension.
-                this.showHelp = true;
+                // Şak Çevirici: doğrudan açılınca dosya seçme / dönüştürme penceresi gelir.
+                this.showChooser = true;
                 return;
             }
 
@@ -363,6 +393,39 @@ namespace FileConverter
                             index++;
                             break;
 
+                        case "choose":
+                            this.showChooser = true;
+                            break;
+
+                        case "help":
+                            this.showHelp = true;
+                            return;
+
+                        case "convert-to":
+                            if (index >= args.Length - 1)
+                            {
+                                Debug.LogError(errorCode: 0x01, $"Invalid format.");
+                                Application.AskForShutdown();
+                                return;
+                            }
+
+                            this.showChooser = true;
+                            this.chooserTarget = args[index + 1];
+                            index++;
+                            break;
+
+                        case "format-report":
+                            if (index >= args.Length - 1)
+                            {
+                                Debug.LogError(errorCode: 0x01, $"Invalid format.");
+                                Application.AskForShutdown();
+                                return;
+                            }
+
+                            this.formatReportPath = args[index + 1];
+                            index++;
+                            break;
+
                         case "merge-pdf":
                         case "pdf-to-word":
                             this.specialCommand = parameterTitle;
@@ -384,6 +447,12 @@ namespace FileConverter
                 {
                     filePaths.Add(argument);
                 }
+            }
+
+            if (this.showChooser || this.formatReportPath != null)
+            {
+                this.chooserFiles = filePaths;
+                return;
             }
 
             this.RunConversions(filePaths, conversionPresetName);
@@ -461,8 +530,8 @@ namespace FileConverter
                 }
                 catch (Exception exception)
                 {
-                    Debug.LogError(exception.Message);
-                    throw;
+                    Debug.LogError($"Dönüştürme işi oluşturulamadı: {exception}");
+                    CrashHandler.Report(exception, "Dönüştürme başlatılamadı");
                 }
 
                 this.needToRunConversionThread = true;

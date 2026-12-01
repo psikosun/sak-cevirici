@@ -231,6 +231,15 @@ namespace FileConverter.ConversionJobs
                     image.Quality = this.ConversionPreset.GetSettingsValue<uint>(ConversionPreset.ConversionSettingKeys.ImageQuality);
                     break;
 
+                case OutputType.Bmp:
+                    image.Format = MagickFormat.Bmp3;
+                    break;
+
+                case OutputType.Tiff:
+                    image.Format = MagickFormat.Tiff;
+                    image.Settings.Compression = CompressionMethod.LZW;
+                    break;
+
                 case OutputType.Pdf:
                     Debug.Log($"Density: {BaseDpiForPdfConversion}dpi.");
                     image.Density = new Density(BaseDpiForPdfConversion);

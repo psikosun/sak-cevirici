@@ -74,21 +74,16 @@ namespace FileConverterExtension
 
         protected override bool CanShowMenu()
         {
-            this.RefreshExtensionCacheFromSelectedItems();
-
-            PresetReference[] presets = this.PresetReferences;
-            foreach (string extension in this.extensionCache)
+            // Şak Çevirici 1.2: tek menü öğesi; en az bir dosya seçiliyse gösterilir (klasörler hariç).
+            foreach (string path in this.SelectedItemPaths)
             {
-                foreach (PresetReference presetReference in presets)
+                if (File.Exists(path))
                 {
-                    if (presetReference.InputTypes.Contains(extension))
-                    {
-                        return true;
-                    }
+                    return true;
                 }
             }
 
-            return this.CanMergePdf() || this.CanConvertPdfToWord();
+            return false;
         }
 
         private static readonly HashSet<string> MergeableExtensions = new HashSet<string>
@@ -108,119 +103,16 @@ namespace FileConverterExtension
 
         protected override ContextMenuStrip CreateMenu()
         {
-            this.RefreshPresetList();
-
-            bool displayPresetIcons = this.DisplayPresetIcons;
-
             ContextMenuStrip menu = new ContextMenuStrip();
 
-            ToolStripMenuItem fileConverterItem = new ToolStripMenuItem
+            ToolStripMenuItem convertItem = new ToolStripMenuItem
             {
-                Text = "Şak Çevirici",
+                Text = "Şak Çevirici ile çevir",
                 Image = new Icon(Properties.Resources.ApplicationIcon, SystemInformation.SmallIconSize).ToBitmap(),
             };
 
-            int menuItemIndex = 0;
-            foreach (MenuEntry menuEntry in this.menuEntries)
-            {
-                menuItemIndex++;
-                
-                ToolStripMenuItem root = fileConverterItem;
-                if (menuEntry.PresetReference.Folders != null)
-                {
-                    foreach (string folder in menuEntry.PresetReference.Folders)
-                    {
-                        ToolStripItem[] folderItems = root.DropDownItems.Find(folder, false);
-                        if (folderItems.Length == 0)
-                        {
-                            ToolStripMenuItem folderItem = new ToolStripMenuItem
-                            {
-                                Name = folder,
-                                Text = folder,
-                                Image = new Icon(Properties.Resources.FolderIcon, SystemInformation.SmallIconSize).ToBitmap(),
-                            };
-
-                            root.DropDownItems.Add(folderItem);
-                            root = folderItem;
-                        }
-                        else
-                        {
-                            root = folderItems[0] as ToolStripMenuItem;
-                        }
-
-                        if (root == null)
-                        {
-                            break;
-                        }
-                    }
-                }
-
-                if (root == null)
-                {
-                    // Fallback when something went wrong during folder creation.
-                    root = fileConverterItem;
-                }
-
-                // Make each menu item text unique using invisible zero-width spaces
-                // This prevents Windows Forms menu collision while being completely invisible to users
-                string uniqueSuffix = new string('\u200B', menuItemIndex); // Zero-Width Space characters
-                string displayText = menuEntry.PresetReference.Name + uniqueSuffix;
-
-                ToolStripMenuItem subItem = new ToolStripMenuItem
-                {
-                    Text = displayText,
-                    Enabled = menuEntry.Enabled
-                };
-
-                if (displayPresetIcons)
-                {
-                    subItem.Image = new Icon(Properties.Resources.PresetIcon, SystemInformation.SmallIconSize).ToBitmap();
-                }
-
-                root.DropDownItems.Add(subItem);
-                subItem.Click += (sender, args) => this.ConvertFiles("--conversion-preset  \"" + menuEntry.PresetReference.FullName + "\"");
-            }
-
-            // Şak Çevirici özel komutları.
-            if (this.CanMergePdf() || this.CanConvertPdfToWord())
-            {
-                if (this.menuEntries.Count > 0)
-                {
-                    fileConverterItem.DropDownItems.Add(new ToolStripSeparator());
-                }
-
-                if (this.CanMergePdf())
-                {
-                    ToolStripMenuItem mergeItem = new ToolStripMenuItem { Text = "PDF birleştir (tek PDF yap)" };
-                    mergeItem.Click += (sender, args) => this.ConvertFiles("--merge-pdf");
-                    fileConverterItem.DropDownItems.Add(mergeItem);
-                }
-
-                if (this.CanConvertPdfToWord())
-                {
-                    ToolStripMenuItem wordItem = new ToolStripMenuItem { Text = "PDF'ten Word'e çevir" };
-                    wordItem.Click += (sender, args) => this.ConvertFiles("--pdf-to-word");
-                    fileConverterItem.DropDownItems.Add(wordItem);
-                }
-            }
-
-            if (this.menuEntries.Count > 0 || this.CanMergePdf() || this.CanConvertPdfToWord())
-            {
-                fileConverterItem.DropDownItems.Add(new ToolStripSeparator());
-            }
-
-            {
-                ToolStripMenuItem subItem = new ToolStripMenuItem
-                {
-                    Text = "Ön ayarları düzenle...",
-                    Image = new Icon(Properties.Resources.SettingsIcon, SystemInformation.SmallIconSize).ToBitmap(),
-                };
-
-                fileConverterItem.DropDownItems.Add(subItem);
-                subItem.Click += (sender, args) => this.OpenSettings();
-            }
-
-            menu.Items.Add(fileConverterItem);
+            convertItem.Click += (sender, args) => this.ConvertFiles("--choose");
+            menu.Items.Add(convertItem);
 
             return menu;
         }

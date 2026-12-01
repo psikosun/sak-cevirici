@@ -13,19 +13,10 @@ namespace FileConverter.ConversionJobs
                 return new ConversionJob_ExtractCDA(conversionPreset, inputFilePath);    
             }
 
-            if (inputFileExtension == "docx" || inputFileExtension == "odt" || inputFileExtension == "doc")
+            if (Helpers.GetOfficeApplicationCompatibleWithExtension(inputFileExtension) != ConversionJob_Office.ApplicationName.None)
             {
-                return new ConversionJob_Word(conversionPreset, inputFilePath);
-            }
-
-            if (inputFileExtension == "xlsx" || inputFileExtension == "ods" || inputFileExtension == "xls")
-            {
-                return new ConversionJob_Excel(conversionPreset, inputFilePath);
-            }
-
-            if (inputFileExtension == "pptx" || inputFileExtension == "odp" || inputFileExtension == "ppt")
-            {
-                return new ConversionJob_PowerPoint(conversionPreset, inputFilePath);
+                // Şak Çevirici: tüm Office sürümleri (late-bound COM) + LibreOffice yedeği.
+                return new ConversionJob_OfficeDocument(conversionPreset, inputFilePath);
             }
 
             if (conversionPreset.OutputType == OutputType.Ico)
@@ -46,6 +37,8 @@ namespace FileConverter.ConversionJobs
             if (conversionPreset.OutputType == OutputType.Avif ||
                 conversionPreset.OutputType == OutputType.Jpg ||
                 conversionPreset.OutputType == OutputType.Png ||
+                conversionPreset.OutputType == OutputType.Bmp ||
+                conversionPreset.OutputType == OutputType.Tiff ||
                 conversionPreset.OutputType == OutputType.Webp)
             {
                 return new ConversionJob_ImageMagick(conversionPreset, inputFilePath);

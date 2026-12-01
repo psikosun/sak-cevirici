@@ -12,8 +12,6 @@ namespace FileConverter.ConversionJobs
     using UglyToad.PdfPig;
     using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 
-    using Word = NetOffice.WordApi;
-
     /// <summary>
     /// Şak Çevirici: PDF'i Word (.docx) belgesine çevirir.
     /// Word kuruluysa Word'ün kendi PDF dönüştürücüsü kullanılır (düzen korunur);
@@ -42,7 +40,7 @@ namespace FileConverter.ConversionJobs
         {
             this.UserState = Properties.Resources.ConversionStateConversion;
 
-            if (Helpers.IsMicrosoftOfficeApplicationAvailable(ConversionJob_Office.ApplicationName.Word))
+            if (OfficeAutomation.IsMicrosoftOfficeAvailable(ConversionJob_Office.ApplicationName.Word))
             {
                 try
                 {
@@ -67,24 +65,36 @@ namespace FileConverter.ConversionJobs
 
         private void ConvertWithWord()
         {
-            Word.Application application = null;
+            // Late-bound COM: Word 2013+ PDF'i düzenlenebilir belge olarak açabilir (eski sürümlerde hata verir, metin aktarımına geçilir).
+            Type wordType = Type.GetTypeFromProgID(OfficeAutomation.WordProgId, true);
+            dynamic application = Activator.CreateInstance(wordType);
+            bool quit = true;
             try
             {
+                try { quit = (int)application.Documents.Count == 0; } catch { }
+                try { application.Visible = false; } catch { }
+                try { application.DisplayAlerts = 0; } catch { }
                 Debug.Log("Word ile PDF açılıyor.");
-                application = new Word.Application { Visible = false };
-                application.DisplayAlerts = Word.Enums.WdAlertLevel.wdAlertsNone;
-                Word.Document document = application.Documents.Open(this.InputFilePath, false, true);
+                dynamic document = application.Documents.Open(this.InputFilePath, false, true, false);
                 this.Progress = 0.6f;
-                document.SaveAs2(this.OutputFilePath, Word.Enums.WdSaveFormat.wdFormatXMLDocument);
-                document.Close(Word.Enums.WdSaveOptions.wdDoNotSaveChanges);
+                try
+                {
+                    document.SaveAs(this.OutputFilePath, 16); // wdFormatDocumentDefault (.docx)
+                }
+                finally
+                {
+                    try { document.Close(0); } catch { }
+                    try { System.Runtime.InteropServices.Marshal.FinalReleaseComObject((object)document); } catch { }
+                }
             }
             finally
             {
-                if (application != null)
+                if (quit)
                 {
-                    application.Quit();
-                    application.Dispose();
+                    try { application.Quit(0); } catch { }
                 }
+
+                try { System.Runtime.InteropServices.Marshal.FinalReleaseComObject((object)application); } catch { }
             }
         }
 

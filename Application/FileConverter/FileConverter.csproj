@@ -115,15 +115,17 @@
     </Compile>
     <Compile Include="ConversionJobs\ConversionFlags.cs" />
     <Compile Include="ConversionJobs\ConversionJob_Office.cs" />
-    <Compile Include="ConversionJobs\ConversionJob_PowerPoint.cs" />
+    <Compile Include="ConversionJobs\ConversionJob_OfficeDocument.cs" />
+    <Compile Include="ConversionJobs\OfficeAutomation.cs" />
+    <Compile Include="CrashHandler.cs" />
+    <Compile Include="Chooser\FormatCatalog.cs" />
+    <Compile Include="Chooser\ChooseWindow.cs" />
     <Compile Include="ConversionJobs\ConversionJob_ExtractCDA.cs" />
     <Compile Include="ConversionJobs\ConversionJobFactory.cs" />
     <Compile Include="ConversionJobs\ConversionJob_FFMPEG.Converters.cs" />
     <Compile Include="ConversionJobs\ConversionJob_FFMPEG.cs" />
     <Compile Include="ConversionJobs\ConversionJob_Gif.cs" />
     <Compile Include="ConversionJobs\ConversionJob_Ico.cs" />
-    <Compile Include="ConversionJobs\ConversionJob_Excel.cs" />
-    <Compile Include="ConversionJobs\ConversionJob_Word.cs" />
     <Compile Include="ConversionJobs\ConversionJob_PdfMerge.cs" />
     <Compile Include="ConversionJobs\ConversionJob_PdfToWord.cs" />
     <Compile Include="ConversionJobs\ConversionJob_ImageMagick.cs" />
@@ -405,17 +407,8 @@
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf">
       <Version>1.1.135</Version>
     </PackageReference>
-    <PackageReference Include="NetOffice.Excel">
-      <Version>1.7.4.11</Version>
-    </PackageReference>
-    <PackageReference Include="NetOffice.PowerPoint">
-      <Version>1.7.4.11</Version>
-    </PackageReference>
     <PackageReference Include="PdfPig">
       <Version>0.1.16</Version>
-    </PackageReference>
-    <PackageReference Include="NetOffice.Word">
-      <Version>1.7.4.11</Version>
     </PackageReference>
     <PackageReference Include="SharpShell">
       <Version>2.7.2</Version>

@@ -24,7 +24,7 @@ namespace FileConverter.ViewModels
 
             ConversionJob_Office.ApplicationName officeApplication = Helpers.GetOfficeApplicationCompatibleWithExtension(name);
 
-            if (officeApplication == ConversionJob_Office.ApplicationName.None || Helpers.IsMicrosoftOfficeApplicationAvailable(officeApplication))
+            if (officeApplication == ConversionJob_Office.ApplicationName.None || OfficeAutomation.CanConvert(officeApplication))
             {
                 this.ForegroundBrush = this.defaultBrush;
             }
