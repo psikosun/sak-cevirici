@@ -144,6 +144,9 @@ namespace FileConverter.Services
                 clipboardThread.Start(files);
             }
 
+            // Şak Çevirici: dönüştürülen dosyayı Dosya Gezgini'nde seçili olarak göster.
+            this.RevealFirstOutputFile();
+
             bool allConversionsSucceed = true;
             for (int index = 0; index < this.conversionJobs.Count; index++)
             {
@@ -153,6 +156,33 @@ namespace FileConverter.Services
             if (this.ConversionJobsTerminated != null)
             {
                 this.ConversionJobsTerminated.Invoke(this, new ConversionJobsTerminatedEventArgs(allConversionsSucceed));
+            }
+        }
+
+        private void RevealFirstOutputFile()
+        {
+            try
+            {
+                foreach (ConversionJob job in this.conversionJobs)
+                {
+                    if (job.State != ConversionState.Done)
+                    {
+                        continue;
+                    }
+
+                    string outputPath = job.OutputFilePath;
+                    bool exists = !string.IsNullOrEmpty(outputPath) && System.IO.File.Exists(outputPath);
+                    Debug.Log($"Output file '{outputPath}' exists: {exists}.");
+                    if (exists)
+                    {
+                        System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{outputPath}\"");
+                        return;
+                    }
+                }
+            }
+            catch (System.Exception exception)
+            {
+                Debug.Log($"Can't reveal output file: {exception}");
             }
         }
 

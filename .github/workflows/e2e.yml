@@ -4,19 +4,33 @@ on:
   workflow_dispatch:
     inputs:
       msi_url:
-        description: MSI URL to test
+        description: MSI URL to test (ignored if build_run_id set)
         default: https://github.com/psikosun/sak-cevirici-indir/releases/download/v1.0/SakCevirici-setup.msi
+      build_run_id:
+        description: Build workflow run id whose artifact to test
+        default: ''
+
+permissions:
+  actions: read
+  contents: read
 
 jobs:
   e2e:
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
+      - uses: actions/download-artifact@v4
+        if: github.event.inputs.build_run_id != ''
+        with:
+          name: SakCevirici-setup
+          run-id: ${{ github.event.inputs.build_run_id }}
+          github-token: ${{ github.token }}
+          path: art
       - name: Download and install
         shell: pwsh
         run: |
           Set-Culture tr-TR
-          Invoke-WebRequest "${{ github.event.inputs.msi_url }}" -OutFile setup.msi
+          if (Test-Path art) { Copy-Item (Get-ChildItem art -Recurse -Filter *.msi | Select-Object -First 1).FullName setup.msi } else { Invoke-WebRequest "${{ github.event.inputs.msi_url }}" -OutFile setup.msi }
           $p = Start-Process msiexec -ArgumentList '/i','setup.msi','/qn','/l*v','install.log' -Wait -PassThru
           "msiexec exit: $($p.ExitCode)"
           Get-ItemProperty 'HKCU:\Software\SakCevirici' | Select-Object Path | Format-List
@@ -54,9 +68,11 @@ jobs:
           }
           "== $dir"; Get-ChildItem $dir | Format-Table Name,Length,LastWriteTime
           New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\diag" | Out-Null
-          Copy-Item "$env:LOCALAPPDATA\SakCevirici\*" "$env:GITHUB_WORKSPACE\diag" -Recurse
+          Copy-Item "$env:LOCALAPPDATA\SakCevirici\*" "$env:GITHUB_WORKSPACE\diag" -Recurse -ErrorAction SilentlyContinue
           Get-ChildItem "$env:LOCALAPPDATA\SakCevirici" -Recurse -Filter *.log | Sort-Object FullName | ForEach-Object { "----- $($_.FullName)"; Get-Content $_.FullName }
-          exit 0
+          $ok = (Test-Path (Join-Path $dir 'TARAMA İÇİN Ğ.pdf')) -and (Test-Path (Join-Path $dir 'resim şüç.jpg'))
+          "OUTPUTS_OK=$ok"
+          if (-not $ok) { exit 1 } else { exit 0 }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
