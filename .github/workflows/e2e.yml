@@ -128,6 +128,40 @@ jobs:
           AddEntry '_rels/.rels' '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'
           AddEntry 'word/document.xml' '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Şak Çevirici Word testi: ığüşöç</w:t></w:r></w:p></w:body></w:document>'
           $zip.Dispose()
+          # ---- 1.3 test files
+          python -m pip install --quiet openpyxl python-pptx 2>&1 | Select-Object -Last 2
+          $xlsx = Join-Path $dir 'Satış Tablosu.xlsx'; $pptx = Join-Path $dir 'Sunum Örneği.pptx'
+          $py = Join-Path $env:TEMP 'mk.py'
+          Set-Content $py -Encoding utf8 -Value @'
+          import sys, openpyxl
+          from pptx import Presentation
+          wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Satışlar"
+          ws.append(["Ürün", "Adet", "Fiyat"]); ws.append(["Çay", 3, 12.5]); ws.append(["Şeker", 1, 40]); ws["D2"] = "=B2*C2"
+          wb.save(sys.argv[1])
+          pr = Presentation()
+          for t in ["Birinci slayt: Şak Çevirici", "İkinci slayt: ığüşöç"]:
+              s = pr.slides.add_slide(pr.slide_layouts[1]); s.shapes.title.text = t; s.placeholders[1].text = "Madde 1\nMadde 2"
+          pr.save(sys.argv[2])
+          '@
+          python $py $xlsx $pptx
+          $md = Join-Path $dir 'notlar ğ.md'
+          Set-Content $md -Encoding utf8 -Value "# Toplantı Notları`n`nBu **kalın** ve *eğik* bir metin: ığüşöç.`n`n- Birinci madde`n- İkinci madde`n`n| Ad | Değer |`n|---|---|`n| Çay | 3 |`n"
+          $txt = Join-Path $dir 'düz metin.txt'
+          Set-Content $txt -Encoding utf8 -Value "Düz metin satırı 1: ığüşöç`nSatır 2`n`nSatır 4"
+          $htmlIn = Join-Path $dir 'sayfa.html'; Copy-Item $html $htmlIn
+          $svg = Join-Path $dir 'logo.svg'
+          Set-Content $svg -Encoding utf8 -Value '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><rect width="200" height="120" fill="#f2551e"/><circle cx="100" cy="60" r="40" fill="#1a2b6d"/></svg>'
+          & "$inst\ffmpeg.exe" -hide_banner -loglevel error -f lavfi -i "sine=frequency=330:duration=2" (Join-Path $dir 'kayıt.wav')
+          & "$inst\ffmpeg.exe" -hide_banner -loglevel error -f lavfi -i "nullsrc=s=2400x1800,geq=random(1)*255:random(1)*255:128" -frames:v 1 (Join-Path $dir 'foto.png')
+          $epub = Join-Path $dir 'kitap.epub'
+          $zip = [System.IO.Compression.ZipFile]::Open($epub, 'Create')
+          $e = $zip.CreateEntry('mimetype', [System.IO.Compression.CompressionLevel]::NoCompression); $w = New-Object System.IO.StreamWriter($e.Open()); $w.Write('application/epub+zip'); $w.Close()
+          AddEntry 'META-INF/container.xml' '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+          AddEntry 'OEBPS/content.opf' '<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Deneme Kitabı</dc:title><dc:identifier id="id">sak-1</dc:identifier><dc:language>tr</dc:language></metadata><manifest><item id="c1" href="Text/bolum1.xhtml" media-type="application/xhtml+xml"/><item id="c2" href="Text/bolum2.xhtml" media-type="application/xhtml+xml"/><item id="i1" href="Images/kapak.png" media-type="image/png"/></manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>'
+          AddEntry 'OEBPS/Text/bolum1.xhtml' '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>1</title></head><body><h1>Birinci Bölüm</h1><p>Kitap metni: ığüşöç.</p><img src="../Images/kapak.png" alt="kapak"/></body></html>'
+          AddEntry 'OEBPS/Text/bolum2.xhtml' '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>2</title></head><body><h1>İkinci Bölüm</h1><p>Son.</p></body></html>'
+          $ie = $zip.CreateEntry('OEBPS/Images/kapak.png'); $is = $ie.Open(); $bytes = [IO.File]::ReadAllBytes($png); $is.Write($bytes, 0, $bytes.Length); $is.Close()
+          $zip.Dispose()
           Get-ChildItem $dir | Format-Table Name,Length -AutoSize | Out-String
 
           function Report($tag, [string[]]$inputs) {
@@ -172,6 +206,23 @@ jobs:
           Expect 'mp4' 'mp3' 'YESIL'; Expect 'mp4' 'mkv' 'YESIL'; Expect 'mp4' 'gif' 'YESIL'; Expect 'mp4' 'pdf' 'KIRMIZI'
           Expect 'png+tif' 'merge-pdf' 'YESIL'; Expect 'png+tif' 'pdf' 'YESIL'
 
+          # ---- 1.3 reports (no Office, no LibreOffice)
+          Report 'xlsx' @($xlsx); Report 'pptx' @($pptx); Report 'md' @($md); Report 'txt' @($txt); Report 'html' @($htmlIn); Report 'epub' @($epub); Report 'svg' @($svg); Report 'wav' @((Join-Path $dir 'kayıt.wav'))
+          Expect 'xlsx' 'pdf' 'KIRMIZI' '*Excel veya LibreOffice*'; Expect 'xlsx' 'ods' 'KIRMIZI' '*Excel veya LibreOffice*'; Expect 'xlsx' 'csv' 'KIRMIZI'; Expect 'xlsx' 'xlsx' 'KIRMIZI' '*zaten*'; Expect 'xlsx' 'pptx' 'KIRMIZI'; Expect 'xlsx' 'mp3' 'KIRMIZI'
+          Expect 'pptx' 'pdf' 'KIRMIZI' '*PowerPoint veya LibreOffice*'; Expect 'pptx' 'odp' 'KIRMIZI' '*PowerPoint veya LibreOffice*'; Expect 'pptx' 'png' 'KIRMIZI'; Expect 'pptx' 'pptx' 'KIRMIZI' '*zaten*'; Expect 'pptx' 'xlsx' 'KIRMIZI'
+          Expect 'docx' 'odt' 'KIRMIZI' '*Word veya LibreOffice*'; Expect 'docx' 'epub' 'KIRMIZI' '*LibreOffice*'; Expect 'docx' 'txt' 'KIRMIZI'
+          foreach ($id in 'pdf','html','txt','docx') { Expect 'md' $id 'YESIL' }; Expect 'md' 'epub' 'KIRMIZI' '*LibreOffice*'; Expect 'md' 'odt' 'KIRMIZI'
+          foreach ($id in 'pdf','html','docx') { Expect 'txt' $id 'YESIL' }; Expect 'txt' 'txt' 'KIRMIZI' '*zaten*'
+          foreach ($id in 'pdf','txt','docx') { Expect 'html' $id 'YESIL' }
+          foreach ($id in 'pdf','html','txt','docx') { Expect 'epub' $id 'YESIL' }; Expect 'epub' 'epub' 'KIRMIZI' '*zaten*'
+          foreach ($id in 'txt','tiff','pdf-split','pdf-extract','pdf-rotate-right','pdf-rotate-left','pdf-compress','pdf-a','zip-create') { Expect 'pdf' $id 'YESIL' }; Expect 'pdf' 'zip-extract' 'KIRMIZI'; Expect 'pdf' 'xlsx' 'KIRMIZI'
+          foreach ($id in 'mov','m4a','opus','gif','wav') { Expect 'mp4' $id 'YESIL' }
+          foreach ($id in 'm4a','opus','mp3','flac') { Expect 'wav' $id 'YESIL' }; Expect 'wav' 'mov' 'KIRMIZI'; Expect 'wav' 'pdf-split' 'KIRMIZI'
+          Expect 'svg' 'png' 'YESIL'; Expect 'png' 'pdf-split' 'KIRMIZI'; Expect 'png' 'zip-create' 'YESIL'
+          $p3 = Start-Process $exe -ArgumentList '--choose',"`"$xlsx`"" -PassThru; Start-Sleep 6; Shot 'choose-xlsx-no-office'; Stop-Process -Id $p3.Id -Force
+          $p4 = Start-Process $exe -ArgumentList '--choose',"`"$pptx`"" -PassThru; Start-Sleep 6; Shot 'choose-pptx-no-office'; Stop-Process -Id $p4.Id -Force
+          $p5 = Start-Process $exe -ArgumentList '--choose',"`"$pdf`"" -PassThru; Start-Sleep 6; Shot 'choose-pdf'; Stop-Process -Id $p5.Id -Force
+
           # Start screen (no files) and chooser with a png
           $p0 = Start-Process $exe -PassThru; Start-Sleep 6; Shot 'start-empty'; Stop-Process -Id $p0.Id -Force
           $p1 = Start-Process $exe -ArgumentList '--choose',"`"$png`"" -PassThru; Start-Sleep 6; Shot 'choose-png'; Stop-Process -Id $p1.Id -Force
@@ -205,6 +256,52 @@ jobs:
           $after = @(Get-ChildItem "$env:LOCALAPPDATA\SakCevirici\crash-*.log" -ErrorAction SilentlyContinue).Count
           $res['noCrashLog'] = ($after -eq $before)
 
+          # ---- 1.3 conversions without Office / LibreOffice
+          function Pdfn($f) { if (Test-Path -LiteralPath $f) { [int]((& "$inst\qpdf\qpdf.exe" --show-npages "$f" 2>$null) | Select-Object -First 1) } else { -1 } }
+          function Has($f, $like) { (Test-Path -LiteralPath $f) -and ((Get-Content -LiteralPath $f -Raw -Encoding utf8) -like $like) }
+          function IsPdf($f) { (Test-Path -LiteralPath $f) -and ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($f), 0, 4) -eq '%PDF') }
+          $mdb = Join-Path $dir 'notlar ğ'
+          $res['md2html'] = (Run 'md2html' "--convert-to html `"$md`"" "$mdb.html").ok -and (Has "$mdb.html" '*<h1*Toplantı*<table*Çay*')
+          $res['md2pdf'] = (Run 'md2pdf' "--convert-to pdf `"$md`"" "$mdb.pdf").ok -and (IsPdf "$mdb.pdf")
+          $res['md2txt'] = (Run 'md2txt' "--convert-to txt `"$md`"" "$mdb.txt").ok -and (Has "$mdb.txt" '*kalın*ığüşöç*')
+          $res['md2docxText'] = (Run 'md2docx' "--convert-to docx `"$md`"" "$mdb.docx").ok
+          $tb = Join-Path $dir 'düz metin'
+          $res['txt2pdf'] = (Run 'txt2pdf' "--convert-to pdf `"$txt`"" "$tb.pdf").ok -and (IsPdf "$tb.pdf")
+          $res['txt2docx'] = (Run 'txt2docx' "--convert-to docx `"$txt`"" "$tb.docx").ok
+          $res['txt2html'] = (Run 'txt2html' "--convert-to html `"$txt`"" "$tb.html").ok -and (Has "$tb.html" '*ığüşöç*')
+          $hb = Join-Path $dir 'sayfa'
+          $res['html2txt'] = (Run 'html2txt' "--convert-to txt `"$htmlIn`"" "$hb.txt").ok -and (Has "$hb.txt" '*Merhaba Şak Çevirici*')
+          $res['html2pdf'] = (Run 'html2pdf' "--convert-to pdf `"$htmlIn`"" "$hb.pdf").ok -and ((Pdfn "$hb.pdf") -eq 3)
+          $eb = Join-Path $dir 'kitap'
+          $res['epub2html'] = (Run 'epub2html' "--convert-to html `"$epub`"" "$eb.html").ok -and (Has "$eb.html" '*Birinci Bölüm*data:image/png;base64*İkinci Bölüm*')
+          $res['epub2pdf'] = (Run 'epub2pdf' "--convert-to pdf `"$epub`"" "$eb.pdf").ok -and ((Pdfn "$eb.pdf") -ge 2)
+          $res['epub2txt'] = (Run 'epub2txt' "--convert-to txt `"$epub`"" "$eb.txt").ok -and (Has "$eb.txt" '*Kitap metni: ığüşöç*')
+          $pb = Join-Path $dir 'metin belgesi'
+          $res['pdf2txt'] = (Run 'pdf2txt' "--convert-to txt `"$pdf`"" "$pb.txt").ok -and (Has "$pb.txt" '*Merhaba*Hastane*')
+          $res['pdf2tiff'] = (Run 'pdf2tiff' "--convert-to tiff `"$pdf`"" "$pb.tif" 120).ok
+          if (Test-Path -LiteralPath "$pb.tif") { $im = [System.Drawing.Image]::FromFile("$pb.tif"); $frames = $im.GetFrameCount([System.Drawing.Imaging.FrameDimension]::Page); $im.Dispose(); Write-Host "tif frames: $frames"; $res['pdf2tiffMultiPage'] = ($frames -eq 3) } else { $res['pdf2tiffMultiPage'] = $false }
+          $multi = Join-Path $dir 'çok sayfa.tif'; if (Test-Path -LiteralPath "$pb.tif") { Copy-Item -LiteralPath "$pb.tif" $multi }
+          $res['multiTif2pdf'] = (Run 'multitif2pdf' "--convert-to pdf `"$multi`"" (Join-Path $dir 'çok sayfa.pdf')).ok -and ((Pdfn (Join-Path $dir 'çok sayfa.pdf')) -eq 3)
+          $res['pdfSplit'] = (Run 'pdfsplit' "--convert-to pdf-split `"$pdf`"" "$pb - sayfalar\metin belgesi - sayfa 3.pdf").ok -and ((Pdfn "$pb - sayfalar\metin belgesi - sayfa 1.pdf") -eq 1)
+          $env:SAKCEVIRICI_PAGES = '2-3'
+          $res['pdfExtract'] = (Run 'pdfextract' "--convert-to pdf-extract `"$pdf`"" "$pb - sayfa 2-3.pdf").ok -and ((Pdfn "$pb - sayfa 2-3.pdf") -eq 2)
+          Remove-Item Env:SAKCEVIRICI_PAGES
+          $res['pdfRotate'] = (Run 'pdfrotate' "--convert-to pdf-rotate-right `"$pdf`"" "$pb - döndürülmüş.pdf").ok
+          if ($res['pdfRotate']) { $q = Join-Path $env:TEMP 'rot-qdf.pdf'; & "$inst\qpdf\qpdf.exe" --qdf --object-streams=disable "$pb - döndürülmüş.pdf" $q; $res['pdfRotate90'] = ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($q)) -match '/Rotate 90') }
+          $res['pdfA'] = (Run 'pdfa' "--convert-to pdf-a `"$pdf`"" "$pb - PDFA.pdf" 120).ok
+          if ($res['pdfA']) { $res['pdfAMarker'] = ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$pb - PDFA.pdf")) -match 'pdfaid') }
+          $foto = Join-Path $dir 'foto'
+          $null = Run 'foto2pdf' "--convert-to pdf `"$foto.png`"" "$foto.pdf" 120
+          $res['pdfCompress'] = (Run 'pdfcompress' "--convert-to pdf-compress `"$foto.pdf`"" "$foto - küçük.pdf" 120).ok
+          if ($res['pdfCompress']) { Write-Host "compress: $((Get-Item -LiteralPath "$foto.pdf").Length) -> $((Get-Item -LiteralPath "$foto - küçük.pdf").Length)" }
+          $res['svg2png'] = (Run 'svg2png' "--convert-to png `"$svg`"" (Join-Path $dir 'logo.png')).ok
+          $vid = Join-Path $dir 'video'
+          $res['mp42gif'] = (Run 'mp42gif' "--convert-to gif `"$vid.mp4`"" "$vid.gif" 120).ok
+          $res['mp42mov'] = (Run 'mp42mov' "--convert-to mov `"$vid.mp4`"" "$vid.mov" 120).ok
+          $res['mp42m4a'] = (Run 'mp42m4a' "--convert-to m4a `"$vid.mp4`"" "$vid.m4a").ok
+          $res['wav2opus'] = (Run 'wav2opus' "--convert-to opus `"$(Join-Path $dir 'kayıt.wav')`"" (Join-Path $dir 'kayıt.opus')).ok
+          $res['zipCreate'] = (Run 'zipcreate' "--convert-to zip-create `"$png`" `"$txt`"" (Join-Path $dir 'Şirket Belgeleri.zip')).ok
+          $res['zipExtract'] = (Run 'zipextract' "--convert-to zip-extract `"$(Join-Path $dir 'Şirket Belgeleri.zip')`"" (Join-Path $dir 'Şirket Belgeleri\düz metin.txt')).ok
           "== image checks"
           foreach ($f in 'jpg','webp','bmp','ico','pdf') { $p = "$base.$f"; if (Test-Path -LiteralPath $p) { "$f : $((Get-Item -LiteralPath $p).Length) bytes, header $(([IO.File]::ReadAllBytes($p)[0..3] | ForEach-Object { $_.ToString('X2') }) -join ' ')" } }
           "== output folder"; Get-ChildItem $dir | Format-Table Name,Length,LastWriteTime -AutoSize | Out-String -Width 200
@@ -217,7 +314,7 @@ jobs:
       - name: LibreOffice fallback
         if: github.event.inputs.libreoffice == 'true'
         shell: pwsh
-        timeout-minutes: 20
+        timeout-minutes: 40
         run: |
           choco install libreoffice-fresh -y --no-progress | Select-Object -Last 5
           $exe = (Get-ItemProperty 'HKCU:\Software\SakCevirici').Path
@@ -241,7 +338,61 @@ jobs:
           "SUMMARY libreofficeGreen=$green"
           "SUMMARY docx2pdfLibreOffice=$ok"
           Copy-Item "$env:LOCALAPPDATA\SakCevirici\*" "$env:GITHUB_WORKSPACE\out\diag" -Recurse -Force -ErrorAction SilentlyContinue
-          if (-not ($ok -and $green)) { exit 1 }
+          # ---- 1.3: Excel / PowerPoint / Word "save as" through LibreOffice
+          $inst = Split-Path $exe
+          function Shot2($name) { $bm = New-Object System.Drawing.Bitmap ([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width), ([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height); $gr = [System.Drawing.Graphics]::FromImage($bm); $gr.CopyFromScreen(0,0,0,0,$bm.Size); $bm.Save("$env:GITHUB_WORKSPACE\out\screen-$name.png"); $gr.Dispose(); $bm.Dispose() }
+          function Run2($tag, $argString, $expected, [int]$wait = 180) {
+            $psi = New-Object System.Diagnostics.ProcessStartInfo $exe; $psi.UseShellExecute = $false; $psi.Arguments = $argString
+            Write-Host "RUN[$tag]: $argString"
+            $p = [System.Diagnostics.Process]::Start($psi)
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            while (-not (Test-Path -LiteralPath $expected) -and $sw.Elapsed.TotalSeconds -lt $wait -and -not $p.HasExited) { Start-Sleep 1 }
+            Start-Sleep 3; Shot2 "lo-$tag"
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+            $ok = Test-Path -LiteralPath $expected
+            $size = if ($ok) { (Get-Item -LiteralPath $expected).Length } else { 0 }
+            Write-Host "RESULT[$tag]: output=$ok size=$size ($expected)"
+            return [bool]($ok -and $size -gt 0)
+          }
+          function Zipped($f) { (Test-Path -LiteralPath $f) -and ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($f), 0, 2) -eq 'PK') }
+          $xlsx = Join-Path $dir 'Satış Tablosu.xlsx'; $pptx = Join-Path $dir 'Sunum Örneği.pptx'; $md = Join-Path $dir 'notlar ğ.md'
+          $lo = [ordered]@{}
+          foreach ($pair in @(@('xlsx', $xlsx), @('pptx', $pptx), @('docx', $docx))) {
+            $r = "$env:GITHUB_WORKSPACE\out\report-$($pair[0])-libreoffice.txt"
+            Start-Process $exe -ArgumentList '--format-report',"`"$r`"","`"$($pair[1])`"" -Wait
+            Write-Host "---- report $($pair[0]) with LibreOffice"; Get-Content $r -Encoding utf8 | ForEach-Object { Write-Host "   $_" }
+          }
+          $xr = Get-Content "$env:GITHUB_WORKSPACE\out\report-xlsx-libreoffice.txt" -Encoding utf8
+          $pr = Get-Content "$env:GITHUB_WORKSPACE\out\report-pptx-libreoffice.txt" -Encoding utf8
+          $lo['xlsxGreen'] = (@($xr | Where-Object { $_ -match '\|(pdf|ods|csv|xls|html|png)\|.*\|YESIL\|' }).Count -eq 6)
+          $lo['pptxGreen'] = (@($pr | Where-Object { $_ -match '\|(pdf|odp|ppt|png|jpg)\|.*\|YESIL\|' }).Count -eq 5)
+          $p6 = Start-Process $exe -ArgumentList '--choose',"`"$xlsx`"" -PassThru; Start-Sleep 7; Shot2 'choose-xlsx-libreoffice'; Stop-Process -Id $p6.Id -Force
+          $p7 = Start-Process $exe -ArgumentList '--choose',"`"$pptx`"" -PassThru; Start-Sleep 7; Shot2 'choose-pptx-libreoffice'; Stop-Process -Id $p7.Id -Force
+          $xb = Join-Path $dir 'Satış Tablosu'; $pb = Join-Path $dir 'Sunum Örneği'; $db = Join-Path $dir 'Rapor Belgesi'
+          $lo['xlsx2pdf'] = Run2 'xlsx2pdf' "--convert-to pdf `"$xlsx`"" "$xb.pdf"
+          $lo['xlsx2ods'] = (Run2 'xlsx2ods' "--convert-to ods `"$xlsx`"" "$xb.ods") -and (Zipped "$xb.ods")
+          $lo['xlsx2csv'] = (Run2 'xlsx2csv' "--convert-to csv `"$xlsx`"" "$xb.csv") -and ((Get-Content -LiteralPath "$xb.csv" -Raw -Encoding utf8) -like '*Ürün*Çay*')
+          if (Test-Path -LiteralPath "$xb.csv") { Write-Host "csv: $(Get-Content -LiteralPath "$xb.csv" -Raw -Encoding utf8)" }
+          $lo['xlsx2xls'] = Run2 'xlsx2xls' "--convert-to xls `"$xlsx`"" "$xb.xls"
+          $csvCopy = Join-Path $dir 'liste.csv'; Set-Content $csvCopy -Encoding utf8 -Value "Ad;Şehir`nAyşe;İzmir`nÇağrı;Muğla"
+          $lo['csv2xlsx'] = (Run2 'csv2xlsx' "--convert-to xlsx `"$csvCopy`"" (Join-Path $dir 'liste.xlsx')) -and (Zipped (Join-Path $dir 'liste.xlsx'))
+          $lo['pptx2pdf'] = Run2 'pptx2pdf' "--convert-to pdf `"$pptx`"" "$pb.pdf"
+          $lo['pptx2odp'] = (Run2 'pptx2odp' "--convert-to odp `"$pptx`"" "$pb.odp") -and (Zipped "$pb.odp")
+          $lo['pptx2ppt'] = Run2 'pptx2ppt' "--convert-to ppt `"$pptx`"" "$pb.ppt"
+          $lo['pptx2png'] = Run2 'pptx2png' "--convert-to png `"$pptx`"" "$pb.png"
+          if (-not $lo['pptx2png']) { $lo['pptx2png'] = @(Get-ChildItem -LiteralPath $dir -Filter 'Sunum*.png').Count -ge 1 }
+          $lo['docx2odt'] = Run2 'docx2odt' "--convert-to odt `"$docx`"" "$db.odt"
+          $lo['docx2rtf'] = Run2 'docx2rtf' "--convert-to rtf `"$docx`"" "$db.rtf"
+          $lo['docx2txt'] = (Run2 'docx2txt' "--convert-to txt `"$docx`"" "$db.txt") -and ((Get-Content -LiteralPath "$db.txt" -Raw -Encoding utf8) -like '*ığüşöç*')
+          $lo['docx2doc'] = Run2 'docx2doc' "--convert-to doc `"$docx`"" "$db.doc"
+          $lo['docx2html'] = Run2 'docx2html' "--convert-to html `"$docx`"" "$db.html"
+          $lo['docx2epub'] = (Run2 'docx2epub' "--convert-to epub `"$docx`"" "$db.epub") -and (Zipped "$db.epub")
+          $lo['md2odt'] = Run2 'md2odt' "--convert-to odt `"$md`"" (Join-Path $dir 'notlar ğ.odt')
+          $lo['md2epub'] = Run2 'md2epub' "--convert-to epub `"$md`"" (Join-Path $dir 'notlar ğ.epub')
+          Get-ChildItem $dir | Format-Table Name,Length -AutoSize | Out-String -Width 200
+          $lo.GetEnumerator() | ForEach-Object { "SUMMARY lo-$($_.Key)=$($_.Value)" }
+          Copy-Item "$env:LOCALAPPDATA\SakCevirici\*" "$env:GITHUB_WORKSPACE\out\diag" -Recurse -Force -ErrorAction SilentlyContinue
+          if (-not ($ok -and $green) -or ($lo.Values -contains $false)) { exit 1 }
 
       - uses: actions/upload-artifact@v4
         if: always()

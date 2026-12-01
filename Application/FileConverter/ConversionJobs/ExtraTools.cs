@@ -14,6 +14,8 @@ namespace FileConverter.ConversionJobs
     using System.Text.RegularExpressions;
     using System.Xml;
 
+    using Markdig;
+
     using Microsoft.Win32;
 
     using UglyToad.PdfPig;
