@@ -1,7 +1,7 @@
 ﻿<!-- Upgrade documentation: http://wixtoolset.org/documentation/manual/v3/howtos/updates/major_upgrade.html -->
 <!-- Şak Çevirici: File Converter (Tichau / Adrien Allard) tabanlıdır, GPL-3. -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-    <Package Name="Şak Çevirici" Language="1055" Codepage="1254" Version="1.2.1" Manufacturer="Psikosun" UpgradeCode="7d90fe43-e445-44d2-89c6-35554f33eb8f" InstallerVersion="500">
+    <Package Name="Şak Çevirici" Language="1055" Codepage="1254" Version="1.3.0" Manufacturer="Psikosun" UpgradeCode="7d90fe43-e445-44d2-89c6-35554f33eb8f" InstallerVersion="500">
         <Icon Id="icon.ico" SourceFile="..\Resources\Icons\ApplicationIcon.ico" />
         <Property Id="ARPPRODUCTICON" Value="icon.ico" />
         <SetProperty Id="ARPINSTALLLOCATION" Value="[ApplicationFolder]" After="CostFinalize" />
@@ -53,7 +53,9 @@
 
     <Fragment>
         <StandardDirectory Id="ProgramFiles64Folder">
-            <Directory Id="INSTALLFOLDER" Name="!(bind.Property.ProductName)" />
+            <Directory Id="INSTALLFOLDER" Name="!(bind.Property.ProductName)">
+                <Directory Id="QPDFFOLDER" Name="qpdf" />
+            </Directory>
         </StandardDirectory>
         <StandardDirectory Id="ProgramMenuFolder">
             <Directory Id="ApplicationStartMenuShortcut" Name="Şak Çevirici" />
@@ -178,6 +180,30 @@
             </Component>
             <Component Guid="{894FFF75-D46C-4D0E-82A8-466E6775499D}">
                 <File Id="Microsoft.Bcl.HashCode.dll" Source="$(var.FileConverter.TargetDir)Microsoft.Bcl.HashCode.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+
+            <!-- Markdown (Markdig, BSD-2-Clause) -->
+            <Component Guid="{B1A18981-4AF1-4A0B-9E4F-A6A967E59811}">
+                <File Id="Markdig.dll" Source="$(var.FileConverter.TargetDir)Markdig.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <!-- PDF araçları (qpdf, Apache-2.0) -->
+            <Component Guid="{3CDFBFEB-86C5-4A38-AD2C-B10F90234237}" Directory="QPDFFOLDER">
+                <File Id="qpdf_qpdf.exe" Source="$(var.FileConverter.TargetDir)qpdf\qpdf.exe" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{A3C56FCB-E3F6-4BB2-BECD-792F3D57E0C9}" Directory="QPDFFOLDER">
+                <File Id="qpdf_qpdf30.dll" Source="$(var.FileConverter.TargetDir)qpdf\qpdf30.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{DB85B20A-ED88-4CFF-B582-9BA250A333AE}" Directory="QPDFFOLDER">
+                <File Id="qpdf_libgcc_s_seh_1.dll" Source="$(var.FileConverter.TargetDir)qpdf\libgcc_s_seh-1.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{6E205E96-012E-4914-9CDB-91FD24013447}" Directory="QPDFFOLDER">
+                <File Id="qpdf_libstdc___6.dll" Source="$(var.FileConverter.TargetDir)qpdf\libstdc++-6.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{BF86C5B4-30EB-4695-8F47-37FA501524BB}" Directory="QPDFFOLDER">
+                <File Id="qpdf_libwinpthread_1.dll" Source="$(var.FileConverter.TargetDir)qpdf\libwinpthread-1.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{5305E2DC-26BF-4E9C-80D4-1C4175785C03}" Directory="QPDFFOLDER">
+                <File Id="qpdf_LICENSE.txt" Source="$(var.FileConverter.TargetDir)qpdf\LICENSE.txt" KeyPath="yes" Checksum="yes" />
             </Component>
 
             <!-- Configuration and documentation -->

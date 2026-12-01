@@ -210,9 +210,24 @@ namespace FileConverter.Chooser
         private void BuildTargets()
         {
             this.groupsPanel.Children.Clear();
+            StackPanel otherGroups = new StackPanel();
+            int otherCount = 0;
             foreach (string group in FormatCatalog.Groups)
             {
-                this.groupsPanel.Children.Add(new TextBlock
+                List<Tuple<ConversionTarget, TargetAvailability>> items = FormatCatalog.Targets
+                    .Where(t => t.Group == group)
+                    .Select(t => Tuple.Create(t, FormatCatalog.Evaluate(t, this.files)))
+                    .ToList();
+                bool anyAvailable = items.Any(item => item.Item2.Available);
+
+                // Dosya seçiliyken hiç uygun hedefi olmayan gruplar alttaki kapalı bölüme taşınır.
+                StackPanel host = anyAvailable || this.files.Count == 0 ? this.groupsPanel : otherGroups;
+                if (host == otherGroups)
+                {
+                    otherCount += items.Count;
+                }
+
+                host.Children.Add(new TextBlock
                 {
                     Text = group,
                     FontSize = 15,
@@ -221,54 +236,114 @@ namespace FileConverter.Chooser
                 });
 
                 WrapPanel wrap = new WrapPanel();
-                foreach (ConversionTarget target in FormatCatalog.Targets.Where(t => t.Group == group))
+                foreach (Tuple<ConversionTarget, TargetAvailability> item in items)
                 {
-                    TargetAvailability availability = FormatCatalog.Evaluate(target, this.files);
-                    StackPanel content = new StackPanel { Orientation = Orientation.Horizontal };
-                    content.Children.Add(Dot(availability.Available ? Green : Red));
-                    StackPanel texts = new StackPanel { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-                    texts.Children.Add(new TextBlock
-                    {
-                        Text = target.Label,
-                        FontWeight = availability.Available ? FontWeights.SemiBold : FontWeights.Normal,
-                        Foreground = availability.Available ? Brushes.Black : Muted,
-                    });
-                    if (!availability.Available && !string.IsNullOrEmpty(availability.Reason))
-                    {
-                        texts.Children.Add(new TextBlock
-                        {
-                            Text = availability.Reason,
-                            FontSize = 10,
-                            Foreground = Red,
-                            TextTrimming = TextTrimming.CharacterEllipsis,
-                            MaxWidth = 150,
-                        });
-                    }
-
-                    content.Children.Add(texts);
-
-                    Button button = new Button
-                    {
-                        Content = content,
-                        Width = 186,
-                        Height = 44,
-                        Margin = new Thickness(0, 0, 8, 8),
-                        HorizontalContentAlignment = HorizontalAlignment.Left,
-                        Padding = new Thickness(10, 0, 10, 0),
-                        IsEnabled = !this.busy,
-                        BorderBrush = availability.Available ? Green : Red,
-                        ToolTip = availability.Reason ?? (availability.Available ? "Çevirmek için tıklayın" : "Çevrilemez"),
-                        Tag = target,
-                        Background = availability.Available ? new SolidColorBrush(Color.FromRgb(0xEE, 0xF9, 0xF0)) : new SolidColorBrush(Color.FromRgb(0xFB, 0xEE, 0xED)),
-                    };
-                    ToolTipService.SetShowOnDisabled(button, true);
-                    button.Click += (sender, args) => this.StartConversion(target);
-                    button.Cursor = availability.Available ? System.Windows.Input.Cursors.Hand : System.Windows.Input.Cursors.No;
-                    wrap.Children.Add(button);
+                    wrap.Children.Add(this.CreateTargetButton(item.Item1, item.Item2));
                 }
 
-                this.groupsPanel.Children.Add(wrap);
+                host.Children.Add(wrap);
             }
+
+            if (otherGroups.Children.Count > 0)
+            {
+                this.groupsPanel.Children.Add(new Expander
+                {
+                    Header = new TextBlock { Text = $"Bu dosya için uygun olmayan diğer biçimler ({otherCount})", Foreground = Muted, FontSize = 13 },
+                    Content = otherGroups,
+                    IsExpanded = false,
+                    Margin = new Thickness(0, 14, 0, 0),
+                });
+            }
+        }
+
+        private Button CreateTargetButton(ConversionTarget target, TargetAvailability availability)
+        {
+            StackPanel content = new StackPanel { Orientation = Orientation.Horizontal };
+            content.Children.Add(Dot(availability.Available ? Green : Red));
+            StackPanel texts = new StackPanel { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            texts.Children.Add(new TextBlock
+            {
+                Text = target.Label,
+                FontWeight = availability.Available ? FontWeights.SemiBold : FontWeights.Normal,
+                Foreground = availability.Available ? Brushes.Black : Muted,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxWidth = 150,
+            });
+            if (!availability.Available && !string.IsNullOrEmpty(availability.Reason))
+            {
+                texts.Children.Add(new TextBlock
+                {
+                    Text = availability.Reason,
+                    FontSize = 10,
+                    Foreground = Red,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    MaxWidth = 150,
+                });
+            }
+
+            content.Children.Add(texts);
+
+            Button button = new Button
+            {
+                Content = content,
+                Width = 186,
+                Height = 44,
+                Margin = new Thickness(0, 0, 8, 8),
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(10, 0, 10, 0),
+                IsEnabled = !this.busy,
+                BorderBrush = availability.Available ? Green : Red,
+                ToolTip = target.Label + ": " + (availability.Reason ?? (availability.Available ? "Çevirmek için tıklayın" : "Çevrilemez")),
+                Tag = target,
+                Background = availability.Available ? new SolidColorBrush(Color.FromRgb(0xEE, 0xF9, 0xF0)) : new SolidColorBrush(Color.FromRgb(0xFB, 0xEE, 0xED)),
+            };
+            ToolTipService.SetShowOnDisabled(button, true);
+            button.Click += (sender, args) => this.StartConversion(target);
+            button.Cursor = availability.Available ? System.Windows.Input.Cursors.Hand : System.Windows.Input.Cursors.No;
+            return button;
+        }
+
+        /// <summary>PDF'ten sayfa seçmek için küçük soru penceresi.</summary>
+        private string AskPageRange()
+        {
+            Window dialog = new Window
+            {
+                Title = "Sayfa seç",
+                Owner = this,
+                Width = 380,
+                SizeToContent = SizeToContent.Height,
+                ResizeMode = ResizeMode.NoResize,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                FontFamily = this.FontFamily,
+            };
+            StackPanel panel = new StackPanel { Margin = new Thickness(16) };
+            panel.Children.Add(new TextBlock { Text = "Hangi sayfalar alınsın? Örnek: 1-3, 5, 8-son", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            TextBox box = new TextBox { Text = "1-3", Height = 26, FontSize = 13 };
+            panel.Children.Add(box);
+            TextBlock error = new TextBlock { Foreground = Red, Margin = new Thickness(0, 4, 0, 0) };
+            panel.Children.Add(error);
+            StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+            Button ok = new Button { Content = "Tamam", MinWidth = 90, Height = 28, IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+            Button cancel = new Button { Content = "Vazgeç", MinWidth = 90, Height = 28, IsCancel = true };
+            buttons.Children.Add(ok);
+            buttons.Children.Add(cancel);
+            panel.Children.Add(buttons);
+            dialog.Content = panel;
+            string result = null;
+            ok.Click += (sender, args) =>
+            {
+                if (ExtraTools.NormalizePageRange(box.Text) == null)
+                {
+                    error.Text = "Geçersiz aralık. Örnek: 1-3, 5";
+                    return;
+                }
+
+                result = box.Text;
+                dialog.DialogResult = true;
+            };
+            dialog.Loaded += (sender, args) => { box.Focus(); box.SelectAll(); };
+            dialog.ShowDialog();
+            return result;
         }
 
         private void PickFiles()
@@ -327,6 +402,22 @@ namespace FileConverter.Chooser
                 this.ShowStatus($"{target.Label}: çevrilemez. {availability.Reason}.", Red);
                 Debug.Log($"Hedef uygun değil: {target.Id} ({availability.Reason})");
                 return;
+            }
+
+            if (target.NeedsPageRange)
+            {
+                string range = Environment.GetEnvironmentVariable("SAKCEVIRICI_PAGES");
+                if (string.IsNullOrEmpty(range))
+                {
+                    range = this.AskPageRange();
+                }
+
+                if (range == null)
+                {
+                    return;
+                }
+
+                FormatCatalog.PageRange = range;
             }
 
             this.ClearResults();
@@ -480,7 +571,7 @@ namespace FileConverter.Chooser
 
             try
             {
-                if (File.Exists(this.firstOutputPath))
+                if (File.Exists(this.firstOutputPath) || Directory.Exists(this.firstOutputPath))
                 {
                     Process.Start("explorer.exe", $"/select,\"{this.firstOutputPath}\"");
                 }

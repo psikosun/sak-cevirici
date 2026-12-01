@@ -5,6 +5,7 @@ namespace FileConverter.ConversionJobs
     using System;
     using System.Diagnostics;
     using System.IO;
+    using System.Linq;
     using System.Runtime.InteropServices;
 
     using Microsoft.Win32;
@@ -121,7 +122,7 @@ namespace FileConverter.ConversionJobs
                 try
                 {
                     reportState?.Invoke($"{GetDisplayName(application)} ile PDF'e aktarılıyor");
-                    ConvertWithMicrosoftOffice(application, inputPath, outputPdfPath);
+                    ConvertWithMicrosoftOffice(application, inputPath, outputPdfPath, "pdf");
                     if (File.Exists(outputPdfPath))
                     {
                         return;
@@ -139,7 +140,7 @@ namespace FileConverter.ConversionJobs
             if (IsLibreOfficeAvailable)
             {
                 reportState?.Invoke("LibreOffice ile PDF'e aktarılıyor");
-                ConvertWithLibreOffice(inputPath, outputPdfPath);
+                ConvertWithLibreOffice(inputPath, outputPdfPath, "pdf", null);
                 return;
             }
 
@@ -149,6 +150,212 @@ namespace FileConverter.ConversionJobs
             }
 
             throw new Exception(GetUnavailableReason(application) + ". Office belgelerini çevirmek için Microsoft Office ya da ücretsiz LibreOffice kurun.");
+        }
+
+        /// <summary>Microsoft Office ile bu hedefe kaydedilebilir mi (yoksa yalnız LibreOffice).</summary>
+        public static bool MicrosoftOfficeSupports(ConversionJob_Office.ApplicationName application, string targetExtension)
+        {
+            switch (application)
+            {
+                case ConversionJob_Office.ApplicationName.Word:
+                    return targetExtension != "epub";
+                case ConversionJob_Office.ApplicationName.Excel:
+                case ConversionJob_Office.ApplicationName.PowerPoint:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Belgeyi Office uygulamasıyla açıp başka bir biçimde kaydeder (docx, doc, odt, rtf, txt, html, epub, xlsx, xls, ods, csv, pptx, ppt, odp, pdf).
+        /// Önce Microsoft Office, olmazsa LibreOffice. application: belgeyi açacak uygulama (HTML için Word).
+        /// </summary>
+        public static void ConvertToFormat(ConversionJob_Office.ApplicationName application, string inputPath, string outputPath, string targetExtension, Action<string> reportState = null)
+        {
+            string microsoftError = null;
+            string target = targetExtension.ToUpperInvariant();
+            if (MicrosoftOfficeSupports(application, targetExtension) && IsMicrosoftOfficeAvailable(application))
+            {
+                try
+                {
+                    reportState?.Invoke($"{GetDisplayName(application)} ile {target} olarak kaydediliyor");
+                    ConvertWithMicrosoftOffice(application, inputPath, outputPath, targetExtension);
+                    if (File.Exists(outputPath))
+                    {
+                        return;
+                    }
+
+                    microsoftError = $"Office {target} dosyası oluşturmadı";
+                }
+                catch (Exception exception)
+                {
+                    microsoftError = Unwrap(exception).Message;
+                    Debug.Log($"{GetDisplayName(application)} ile kaydetme başarısız: {exception}");
+                }
+            }
+
+            if (IsLibreOfficeAvailable)
+            {
+                reportState?.Invoke($"LibreOffice ile {target} olarak kaydediliyor");
+                string inputExtension = Path.GetExtension(inputPath).TrimStart('.').ToLowerInvariant();
+                ConvertWithLibreOffice(inputPath, outputPath, GetLibreOfficeFilter(application, targetExtension), GetLibreOfficeInputFilter(application, inputExtension, inputPath));
+                return;
+            }
+
+            if (microsoftError != null)
+            {
+                throw new Exception($"{GetDisplayName(application)} belgeyi {target} olarak kaydedemedi: {microsoftError}");
+            }
+
+            if (!MicrosoftOfficeSupports(application, targetExtension))
+            {
+                throw new Exception($"{target} için LibreOffice gerekir (ücretsiz)");
+            }
+
+            throw new Exception(GetUnavailableReason(application) + ". Ücretsiz LibreOffice kurabilirsiniz.");
+        }
+
+        private static string GetLibreOfficeFilter(ConversionJob_Office.ApplicationName application, string targetExtension)
+        {
+            switch (targetExtension)
+            {
+                case "docx": return "docx:MS Word 2007 XML";
+                case "doc": return "doc:MS Word 97";
+                case "odt": return "odt:writer8";
+                case "rtf": return "rtf:Rich Text Format";
+                case "txt": return "txt:Text (encoded):UTF8";
+                case "epub": return "epub:EPUB";
+                case "html": return application == ConversionJob_Office.ApplicationName.Excel ? "html:HTML (StarCalc)" : "html:XHTML Writer File:UTF8";
+                case "xlsx": return "xlsx:Calc MS Excel 2007 XML";
+                case "xls": return "xls:MS Excel 97";
+                case "ods": return "ods:calc8";
+                case "csv": return "csv:Text - txt - csv (StarCalc):44,34,76,1";
+                case "pptx": return "pptx:Impress MS PowerPoint 2007 XML";
+                case "ppt": return "ppt:MS PowerPoint 97";
+                case "odp": return "odp:impress8";
+                default: return targetExtension;
+            }
+        }
+
+        private static string GetLibreOfficeInputFilter(ConversionJob_Office.ApplicationName application, string inputExtension, string inputPath)
+        {
+            switch (inputExtension)
+            {
+                case "htm":
+                case "html":
+                    return "HTML (StarWriter)";
+                case "txt":
+                    return "Text (encoded):UTF8";
+                case "csv":
+                    return "Text - txt - csv (StarCalc):" + (DetectCsvSeparator(inputPath) == ';' ? "59" : "44") + ",34,76,1";
+                default:
+                    return null;
+            }
+        }
+
+        public static char DetectCsvSeparator(string path)
+        {
+            try
+            {
+                using (StreamReader reader = new StreamReader(path, true))
+                {
+                    string line = reader.ReadLine() ?? string.Empty;
+                    int semicolons = line.Count(c => c == ';');
+                    int commas = line.Count(c => c == ',');
+                    int tabs = line.Count(c => c == '\t');
+                    if (tabs > semicolons && tabs > commas)
+                    {
+                        return '\t';
+                    }
+
+                    return semicolons > commas ? ';' : ',';
+                }
+            }
+            catch
+            {
+                return ',';
+            }
+        }
+
+        private static void SaveWord(dynamic document, string outputPath, string targetExtension)
+        {
+            switch (targetExtension)
+            {
+                case "txt":
+                    document.SaveAs(FileName: outputPath, FileFormat: 2, Encoding: 65001); // wdFormatText, UTF-8
+                    return;
+                case "docx": document.SaveAs(outputPath, 16); return;  // wdFormatDocumentDefault
+                case "doc": document.SaveAs(outputPath, 0); return;    // wdFormatDocument (97-2003)
+                case "rtf": document.SaveAs(outputPath, 6); return;    // wdFormatRTF
+                case "odt": document.SaveAs(outputPath, 23); return;   // wdFormatOpenDocumentText (2007 SP2+)
+                case "html": document.SaveAs(outputPath, 10); return;  // wdFormatFilteredHTML
+                default: throw new Exception($"Word {targetExtension.ToUpperInvariant()} olarak kaydedemez");
+            }
+        }
+
+        private static dynamic OpenWorkbook(dynamic app, string inputPath)
+        {
+            if (!string.Equals(Path.GetExtension(inputPath), ".csv", StringComparison.OrdinalIgnoreCase))
+            {
+                return app.Workbooks.Open(inputPath, 0, true); // UpdateLinks=0, ReadOnly
+            }
+
+            // Türkçe Windows'ta Excel CSV'yi ';' ile bekler; ayırıcıyı ve UTF-8'i kendimiz bildiriyoruz.
+            // Excel .csv uzantısında OpenText ayarlarını yok saydığı için .txt kopyasıyla açılır.
+            string tempText = Path.Combine(Path.GetTempPath(), "SakCevirici-" + Guid.NewGuid().ToString("N") + ".txt");
+            File.Copy(inputPath, tempText, true);
+            char separator = DetectCsvSeparator(inputPath);
+            app.Workbooks.OpenText(
+                Filename: tempText,
+                Origin: 65001,
+                StartRow: 1,
+                DataType: 1,              // xlDelimited
+                TextQualifier: 1,         // xlTextQualifierDoubleQuote
+                ConsecutiveDelimiter: false,
+                Tab: separator == '\t',
+                Semicolon: separator == ';',
+                Comma: separator == ',',
+                Space: false,
+                Other: false,
+                Local: false);
+            return app.ActiveWorkbook;
+        }
+
+        private static void SaveExcel(dynamic workbook, string outputPath, string targetExtension)
+        {
+            switch (targetExtension)
+            {
+                case "xlsx": workbook.SaveAs(outputPath, 51); return; // xlOpenXMLWorkbook
+                case "xls": workbook.SaveAs(outputPath, 56); return;  // xlExcel8
+                case "ods": workbook.SaveAs(outputPath, 60); return;  // xlOpenDocumentSpreadsheet
+                case "html": workbook.SaveAs(outputPath, 44); return; // xlHtml
+                case "csv":
+                    try
+                    {
+                        workbook.SaveAs(outputPath, 62); // xlCSVUTF8 (Excel 2016+)
+                    }
+                    catch (Exception exception)
+                    {
+                        Debug.Log($"UTF-8 CSV desteklenmiyor, klasik CSV: {exception.Message}");
+                        workbook.SaveAs(outputPath, 6); // xlCSV
+                    }
+
+                    return;
+                default: throw new Exception($"Excel {targetExtension.ToUpperInvariant()} olarak kaydedemez");
+            }
+        }
+
+        private static int GetPowerPointFormat(string targetExtension)
+        {
+            switch (targetExtension)
+            {
+                case "pdf": return 32;  // ppSaveAsPDF
+                case "pptx": return 24; // ppSaveAsOpenXMLPresentation
+                case "ppt": return 1;   // ppSaveAsPresentation
+                case "odp": return 35;  // ppSaveAsOpenDocumentPresentation
+                default: throw new Exception($"PowerPoint {targetExtension.ToUpperInvariant()} olarak kaydedemez");
+            }
         }
 
         private static Exception Unwrap(Exception exception)
@@ -161,7 +368,7 @@ namespace FileConverter.ConversionJobs
             return exception;
         }
 
-        private static void ConvertWithMicrosoftOffice(ConversionJob_Office.ApplicationName application, string inputPath, string outputPdfPath)
+        private static void ConvertWithMicrosoftOffice(ConversionJob_Office.ApplicationName application, string inputPath, string outputPdfPath, string targetExtension)
         {
             Type type = Type.GetTypeFromProgID(GetProgId(application), true);
             dynamic app = null;
@@ -173,15 +380,15 @@ namespace FileConverter.ConversionJobs
                 switch (application)
                 {
                     case ConversionJob_Office.ApplicationName.Word:
-                        quit = ConvertWord(app, inputPath, outputPdfPath);
+                        quit = ConvertWord(app, inputPath, outputPdfPath, targetExtension);
                         break;
 
                     case ConversionJob_Office.ApplicationName.Excel:
-                        quit = ConvertExcel(app, inputPath, outputPdfPath);
+                        quit = ConvertExcel(app, inputPath, outputPdfPath, targetExtension);
                         break;
 
                     case ConversionJob_Office.ApplicationName.PowerPoint:
-                        quit = ConvertPowerPoint(app, inputPath, outputPdfPath);
+                        quit = ConvertPowerPoint(app, inputPath, outputPdfPath, targetExtension);
                         break;
                 }
             }
@@ -215,7 +422,7 @@ namespace FileConverter.ConversionJobs
             }
         }
 
-        private static bool ConvertWord(dynamic app, string inputPath, string outputPdfPath)
+        private static bool ConvertWord(dynamic app, string inputPath, string outputPdfPath, string targetExtension)
         {
             int openedBefore = 0;
             try { openedBefore = (int)app.Documents.Count; } catch { }
@@ -227,7 +434,11 @@ namespace FileConverter.ConversionJobs
             dynamic document = app.Documents.Open(inputPath, false, true, false); // ConfirmConversions, ReadOnly, AddToRecentFiles
             try
             {
-                try
+                if (targetExtension != "pdf")
+                {
+                    SaveWord(document, outputPdfPath, targetExtension);
+                }
+                else try
                 {
                     document.ExportAsFixedFormat(outputPdfPath, 17); // wdExportFormatPDF (Office 2007 SP2+ / 2010+)
                 }
@@ -246,7 +457,7 @@ namespace FileConverter.ConversionJobs
             return openedBefore == 0;
         }
 
-        private static bool ConvertExcel(dynamic app, string inputPath, string outputPdfPath)
+        private static bool ConvertExcel(dynamic app, string inputPath, string outputPdfPath, string targetExtension)
         {
             int openedBefore = 0;
             try { openedBefore = (int)app.Workbooks.Count; } catch { }
@@ -254,10 +465,17 @@ namespace FileConverter.ConversionJobs
             try { app.DisplayAlerts = false; } catch { }
             try { app.AutomationSecurity = 3; } catch { }
 
-            dynamic workbook = app.Workbooks.Open(inputPath, 0, true); // UpdateLinks=0, ReadOnly
+            dynamic workbook = OpenWorkbook(app, inputPath);
             try
             {
-                workbook.ExportAsFixedFormat(0, outputPdfPath); // xlTypePDF
+                if (targetExtension != "pdf")
+                {
+                    SaveExcel(workbook, outputPdfPath, targetExtension);
+                }
+                else
+                {
+                    workbook.ExportAsFixedFormat(0, outputPdfPath); // xlTypePDF
+                }
             }
             finally
             {
@@ -268,7 +486,7 @@ namespace FileConverter.ConversionJobs
             return openedBefore == 0;
         }
 
-        private static bool ConvertPowerPoint(dynamic app, string inputPath, string outputPdfPath)
+        private static bool ConvertPowerPoint(dynamic app, string inputPath, string outputPdfPath, string targetExtension)
         {
             int openedBefore = 0;
             try { openedBefore = (int)app.Presentations.Count; } catch { }
@@ -279,7 +497,7 @@ namespace FileConverter.ConversionJobs
             dynamic presentation = app.Presentations.Open(inputPath, -1, 0, 0);
             try
             {
-                presentation.SaveAs(outputPdfPath, 32); // ppSaveAsPDF
+                presentation.SaveAs(outputPdfPath, GetPowerPointFormat(targetExtension)); // pdf: ppSaveAsPDF (32)
             }
             finally
             {
@@ -291,8 +509,9 @@ namespace FileConverter.ConversionJobs
             return openedBefore == 0;
         }
 
-        private static void ConvertWithLibreOffice(string inputPath, string outputPdfPath)
+        private static void ConvertWithLibreOffice(string inputPath, string outputPdfPath, string filter, string inputFilter)
         {
+            string targetExtension = filter.Split(':')[0];
             string soffice = LibreOfficePath;
             string consoleLauncher = Path.Combine(Path.GetDirectoryName(soffice), "soffice.com");
             if (File.Exists(consoleLauncher))
@@ -317,7 +536,7 @@ namespace FileConverter.ConversionJobs
                 string profileUri = new Uri(profileFolder + Path.DirectorySeparatorChar).AbsoluteUri;
                 ProcessStartInfo startInfo = new ProcessStartInfo(soffice)
                 {
-                    Arguments = $"-env:UserInstallation={profileUri} --headless --norestore --nologo --nodefault --nolockcheck --convert-to pdf --outdir \"{outFolder}\" \"{tempInput}\"",
+                    Arguments = $"-env:UserInstallation={profileUri} --headless --norestore --nologo --nodefault --nolockcheck {(inputFilter != null ? "\"--infilter=" + inputFilter + "\" " : string.Empty)}--convert-to \"{filter}\" --outdir \"{outFolder}\" \"{tempInput}\"",
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
@@ -338,7 +557,7 @@ namespace FileConverter.ConversionJobs
                     Debug.Log($"LibreOffice çıkış kodu {process.ExitCode}: {stdout} {process.StandardError.ReadToEnd()}");
                 }
 
-                string produced = Path.Combine(outFolder, "belge.pdf");
+                string produced = Path.Combine(outFolder, "belge." + targetExtension);
                 for (int wait = 0; wait < 30 && !File.Exists(produced); wait++)
                 {
                     System.Threading.Thread.Sleep(1000);
@@ -346,7 +565,7 @@ namespace FileConverter.ConversionJobs
 
                 if (!File.Exists(produced))
                 {
-                    throw new Exception("LibreOffice PDF dosyası oluşturmadı");
+                    throw new Exception($"LibreOffice {targetExtension.ToUpperInvariant()} dosyası oluşturmadı");
                 }
 
                 if (File.Exists(outputPdfPath))

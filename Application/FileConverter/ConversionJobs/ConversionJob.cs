@@ -198,6 +198,8 @@ namespace FileConverter.ConversionJobs
             }
         }
 
+        protected virtual bool SkipInputCompatibilityCheck => false;
+
         protected virtual bool IsCancelable() => this.State == ConversionState.InProgress;
 
         protected string[] OutputFilePaths
@@ -223,7 +225,7 @@ namespace FileConverter.ConversionJobs
             string extension = System.IO.Path.GetExtension(this.initialInputPath);
             extension = extension.Substring(1, extension.Length - 1);
             string extensionCategory = Helpers.GetExtensionCategory(extension);
-            if (!Helpers.IsOutputTypeCompatibleWithCategory(this.ConversionPreset.OutputType, extensionCategory))
+            if (!this.SkipInputCompatibilityCheck && !Helpers.IsOutputTypeCompatibleWithCategory(this.ConversionPreset.OutputType, extensionCategory))
             {
                 this.ConversionFailed(Properties.Resources.ErrorInputTypeIncompatibleWithOutputType);
                 return;
@@ -527,7 +529,7 @@ namespace FileConverter.ConversionJobs
             for (int index = 0; index < this.OutputFilePaths.Length; index++)
             {
                 string outputFilePath = this.OutputFilePaths[index];
-                if (!System.IO.File.Exists(outputFilePath))
+                if (!System.IO.File.Exists(outputFilePath) && !System.IO.Directory.Exists(outputFilePath))
                 {
                     return false;
                 }

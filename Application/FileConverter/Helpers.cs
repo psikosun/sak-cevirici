@@ -23,7 +23,8 @@ namespace FileConverter
             "3gp","3gpp","aac","aiff","ape","arw","avi","avif","bik","bmp","cda","cr2","dds","dng","doc","docx",
             "exr","flac","flv","gif","heic","ico","jfif","jpg","jpeg","m4a","m4b","m4v","mkv","mov","mp3","mp4",
             "mpg","mpeg","nef","odp","ods","odt","oga","ogg","ogv","opus","pdf","png","ppt","pptx","psd","rtf","csv",
-            "raf", "rm","svg","tga","tif","tiff", "ts", "vob","wav","webm","webp","wma","wmv","xls","xlsx"
+            "raf", "rm","svg","tga","tif","tiff", "ts", "vob","wav","webm","webp","wma","wmv","xls","xlsx",
+            "heif","docm","xlsm","pps","ppsx"
         };
 
         public static string GetExtensionCategory(string extension)
@@ -72,6 +73,7 @@ namespace FileConverter
                 case "dng":
                 case "exr":
                 case "heic":
+                case "heif":
                 case "ico":
                 case "jfif":
                 case "jpg":
@@ -96,6 +98,10 @@ namespace FileConverter
                 case "csv":
                 case "doc":
                 case "docx":
+                case "docm":
+                case "xlsm":
+                case "pps":
+                case "ppsx":
                 case "ppt":
                 case "pptx":
                 case "odp":
@@ -334,18 +340,22 @@ namespace FileConverter
             {
                 case "doc":
                 case "docx":
+                case "docm":
                 case "odt":
                 case "rtf":
                     return ConversionJob_Office.ApplicationName.Word;
 
                 case "ppt":
                 case "pptx":
+                case "pps":
+                case "ppsx":
                 case "odp":
                     return ConversionJob_Office.ApplicationName.PowerPoint;
 
                 case "ods":
                 case "xls":
                 case "xlsx":
+                case "xlsm":
                 case "csv":
                     return ConversionJob_Office.ApplicationName.Excel;
             }
