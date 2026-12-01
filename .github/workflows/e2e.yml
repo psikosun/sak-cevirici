@@ -113,7 +113,7 @@ jobs:
           $png = Join-Path $dir 'resim şüç.png'; NewImg 1600 1200 $png ([System.Drawing.Imaging.ImageFormat]::Png)
           $tif = Join-Path $dir 'TARAMA İÇİN Ğ.TIF'; NewImg 800 600 $tif ([System.Drawing.Imaging.ImageFormat]::Tiff)
           & "$inst\ffmpeg.exe" -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:duration=2" (Join-Path $dir 'ses.mp3')
-          & "$inst\ffmpeg.exe" -hide_banner -loglevel error -f lavfi -i "testsrc=duration=2:size=320x240:rate=15" -pix_fmt yuv420p (Join-Path $dir 'video.mp4')
+          & "$inst\ffmpeg.exe" -hide_banner -loglevel error -f lavfi -i "testsrc=duration=2:size=320x240:rate=15" -f lavfi -i "sine=frequency=660:duration=2" -shortest -pix_fmt yuv420p -c:a aac (Join-Path $dir 'video.mp4')
           $html = Join-Path $env:TEMP 'metin.html'
           Set-Content $html '<html><meta charset="utf-8"><body><h1>Merhaba Şak Çevirici</h1></body></html>' -Encoding utf8
           $pdf = Join-Path $dir 'metin belgesi.pdf'

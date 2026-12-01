@@ -35,8 +35,8 @@ namespace FileConverter.Chooser
         private readonly TextBlock statusText = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13, Margin = new Thickness(0, 6, 0, 0) };
         private readonly ProgressBar progressBar = new ProgressBar { Height = 14, Minimum = 0, Maximum = 1, Visibility = Visibility.Collapsed };
         private readonly StackPanel resultsPanel = new StackPanel();
-        private readonly Button openFolderButton = new Button { Content = "Klasörü aç", Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
-        private readonly Button pickButton = new Button { Content = "Dosya seç...", Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0) };
+        private readonly Button openFolderButton = new Button { Content = "Klasörü aç", MinWidth = 120, Height = 32, Margin = new Thickness(0, 0, 8, 0), IsEnabled = false };
+        private readonly Button pickButton = new Button { Content = "Dosya seç...", MinWidth = 120, Height = 32, Margin = new Thickness(0, 0, 8, 0) };
         private readonly DispatcherTimer progressTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
 
         private List<ConversionJob> runningJobs;
@@ -158,7 +158,7 @@ namespace FileConverter.Chooser
             bottom.Children.Add(resultsScroll);
             StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
             buttons.Children.Add(this.openFolderButton);
-            Button closeButton = new Button { Content = "Kapat", Padding = new Thickness(14, 6, 14, 6) };
+            Button closeButton = new Button { Content = "Kapat", MinWidth = 120, Height = 32 };
             closeButton.Click += (sender, args) => this.Close();
             buttons.Children.Add(closeButton);
             bottom.Children.Add(buttons);
@@ -226,29 +226,44 @@ namespace FileConverter.Chooser
                     TargetAvailability availability = FormatCatalog.Evaluate(target, this.files);
                     StackPanel content = new StackPanel { Orientation = Orientation.Horizontal };
                     content.Children.Add(Dot(availability.Available ? Green : Red));
-                    content.Children.Add(new TextBlock
+                    StackPanel texts = new StackPanel { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                    texts.Children.Add(new TextBlock
                     {
                         Text = target.Label,
-                        Margin = new Thickness(8, 0, 0, 0),
-                        VerticalAlignment = VerticalAlignment.Center,
+                        FontWeight = availability.Available ? FontWeights.SemiBold : FontWeights.Normal,
                         Foreground = availability.Available ? Brushes.Black : Muted,
                     });
+                    if (!availability.Available && !string.IsNullOrEmpty(availability.Reason))
+                    {
+                        texts.Children.Add(new TextBlock
+                        {
+                            Text = availability.Reason,
+                            FontSize = 10,
+                            Foreground = Red,
+                            TextTrimming = TextTrimming.CharacterEllipsis,
+                            MaxWidth = 150,
+                        });
+                    }
+
+                    content.Children.Add(texts);
 
                     Button button = new Button
                     {
                         Content = content,
-                        Width = 180,
-                        Height = 36,
+                        Width = 186,
+                        Height = 44,
                         Margin = new Thickness(0, 0, 8, 8),
                         HorizontalContentAlignment = HorizontalAlignment.Left,
                         Padding = new Thickness(10, 0, 10, 0),
-                        IsEnabled = availability.Available && !this.busy,
+                        IsEnabled = !this.busy,
+                        BorderBrush = availability.Available ? Green : Red,
                         ToolTip = availability.Reason ?? (availability.Available ? "Çevirmek için tıklayın" : "Çevrilemez"),
                         Tag = target,
                         Background = availability.Available ? new SolidColorBrush(Color.FromRgb(0xEE, 0xF9, 0xF0)) : new SolidColorBrush(Color.FromRgb(0xFB, 0xEE, 0xED)),
                     };
                     ToolTipService.SetShowOnDisabled(button, true);
                     button.Click += (sender, args) => this.StartConversion(target);
+                    button.Cursor = availability.Available ? System.Windows.Input.Cursors.Hand : System.Windows.Input.Cursors.No;
                     wrap.Children.Add(button);
                 }
 
@@ -365,7 +380,7 @@ namespace FileConverter.Chooser
                     }
                     else
                     {
-                        string error = string.IsNullOrEmpty(job.ErrorMessage) ? "Bilinmeyen hata" : job.ErrorMessage;
+                        string error = FriendlyError(job.ErrorMessage);
                         Debug.Log($"Dönüştürme başarısız: {job.InputFilePath}: {error}");
                         results.Add(Tuple.Create(false, inputName, error));
                     }
@@ -378,6 +393,22 @@ namespace FileConverter.Chooser
             }
 
             this.Dispatcher.BeginInvoke((Action)(() => this.OnJobsFinished(target, results)));
+        }
+
+        private static string FriendlyError(string error)
+        {
+            if (string.IsNullOrEmpty(error))
+            {
+                return "Bilinmeyen hata";
+            }
+
+            if (error.IndexOf("does not contain any stream", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                error.IndexOf("Error opening output file", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return "Dosyada bu biçime aktarılacak ses/görüntü bulunamadı (" + error + ")";
+            }
+
+            return error;
         }
 
         private void UpdateProgress()
