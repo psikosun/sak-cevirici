@@ -10,43 +10,58 @@ on:
 jobs:
   e2e:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Download and install
         shell: pwsh
         run: |
+          Set-Culture tr-TR
           Invoke-WebRequest "${{ github.event.inputs.msi_url }}" -OutFile setup.msi
           $p = Start-Process msiexec -ArgumentList '/i','setup.msi','/qn','/l*v','install.log' -Wait -PassThru
           "msiexec exit: $($p.ExitCode)"
-          Get-ChildItem 'C:\Program Files' | Where-Object Name -like '*evirici*' | ForEach-Object { $_.FullName; Get-ChildItem $_.FullName | Select-Object -First 50 Name }
-          Get-ItemProperty 'HKCU:\Software\SakCevirici' -ErrorAction SilentlyContinue | Format-List
-      - name: Make test images
+          Get-ItemProperty 'HKCU:\Software\SakCevirici' | Select-Object Path | Format-List
+      - name: Native dependencies of bundled DLLs
         shell: pwsh
         run: |
-          Add-Type -AssemblyName System.Drawing
-          New-Item -ItemType Directory -Force C:\t | Out-Null
-          $bmp = New-Object System.Drawing.Bitmap 200,100
-          $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear([System.Drawing.Color]::Orange); $g.Dispose()
-          $bmp.Save('C:\t\test.tif',[System.Drawing.Imaging.ImageFormat]::Tiff)
-          $bmp.Save('C:\t\test2.png',[System.Drawing.Imaging.ImageFormat]::Png)
-          (Get-Item C:\t\test.tif).LastWriteTime = '2020-01-01'; (Get-Item C:\t\test2.png).LastWriteTime = '2020-01-01'; Get-ChildItem C:\t
-      - name: Convert
-        shell: pwsh
-        run: |
-          $exe = Get-ChildItem 'C:\Program Files' -Recurse -Filter FileConverter.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-          "exe: $($exe.FullName)"
-          foreach ($a in @(@('--conversion-preset','To Pdf','C:\t\test.tif'), @('--conversion-preset','To Jpg','C:\t\test2.png'))) {
-            $p = Start-Process $exe.FullName -ArgumentList ($a | ForEach-Object { '"' + $_ + '"' }) -PassThru
-            if (-not $p.WaitForExit(60000)) { "still running after 60s (window open), stopping"; Stop-Process -Id $p.Id -Force }
-            "exit: $($p.ExitCode)"
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object FullName -like '*Hostx64\x64*' | Select-Object -First 1
+          foreach ($f in 'Magick.Native-Q16-x64.dll','ffmpeg.exe','gsdll64.dll','gswin64c.exe') {
+            "=== $f"; & $dumpbin.FullName /dependents "C:\Program Files\Şak Çevirici\$f" | Select-String '\.dll' | ForEach-Object { $_.Line.Trim() }
           }
-          "== C:\t"; Get-ChildItem C:\t | Format-Table Name,Length,LastWriteTime
-          "== user data"; Get-ChildItem "$env:LOCALAPPDATA\SakCevirici" -Recurse -ErrorAction SilentlyContinue | Select-Object FullName
-          Get-ChildItem "$env:LOCALAPPDATA\SakCevirici" -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { "----- $($_.FullName)"; Get-Content $_.FullName }
+      - name: Convert like the context menu (Turkish names)
+        shell: pwsh
+        run: |
+          $exe = (Get-ItemProperty 'HKCU:\Software\SakCevirici').Path
+          $dir = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Şirket Belgeleri'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Add-Type -AssemblyName System.Drawing
+          $bmp = New-Object System.Drawing.Bitmap 400,300
+          $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear([System.Drawing.Color]::Orange); $g.Dispose()
+          $tif = Join-Path $dir 'TARAMA İÇİN Ğ.TIF'; $png = Join-Path $dir 'resim şüç.png'
+          $bmp.Save($tif,[System.Drawing.Imaging.ImageFormat]::Tiff); $bmp.Save($png,[System.Drawing.Imaging.ImageFormat]::Png)
+          (Get-Item $tif).LastWriteTime='2020-01-01'; (Get-Item $png).LastWriteTime='2020-01-01'
+          foreach ($job in @(@('To Pdf',$tif), @('To Jpg',$png))) {
+            $psi = New-Object System.Diagnostics.ProcessStartInfo $exe
+            $psi.UseShellExecute = $false
+            $psi.Arguments = "--conversion-preset  `"$($job[0])`" `"$($job[1])`""
+            "ARGS: $($psi.Arguments)"
+            $p = [System.Diagnostics.Process]::Start($psi)
+            Start-Sleep 20
+            Add-Type -AssemblyName System.Windows.Forms
+            $b = New-Object System.Drawing.Bitmap ([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width), ([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height)
+            $gr = [System.Drawing.Graphics]::FromImage($b); $gr.CopyFromScreen(0,0,0,0,$b.Size); $b.Save("$env:GITHUB_WORKSPACE\screen-$($job[0] -replace ' ','').png")
+            if (-not $p.WaitForExit(30000)) { "still running, stopping"; Stop-Process -Id $p.Id -Force }
+          }
+          "== $dir"; Get-ChildItem $dir | Format-Table Name,Length,LastWriteTime
+          New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\diag" | Out-Null
+          Copy-Item "$env:LOCALAPPDATA\SakCevirici\*" "$env:GITHUB_WORKSPACE\diag" -Recurse
+          Get-ChildItem "$env:LOCALAPPDATA\SakCevirici" -Recurse -Filter *.log | Sort-Object FullName | ForEach-Object { "----- $($_.FullName)"; Get-Content $_.FullName }
+          exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: e2e-logs
           path: |
             install.log
-            ~/AppData/Local/SakCevirici/**
+            diag/**
+            screen-*.png
