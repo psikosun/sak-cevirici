@@ -70,7 +70,7 @@ jobs:
             if (Test-Path $local) { try { $asm = [Reflection.Assembly]::ReflectionOnlyLoadFrom($local) } catch { } }
             if (-not $asm) { try { $asm = [Reflection.Assembly]::ReflectionOnlyLoad($an.FullName) } catch { } }
             if (-not $asm) { try { $asm = [Reflection.Assembly]::Load($an.FullName); "runtime-unified: $($an.FullName) -> $($asm.FullName) (from $($parent[$an.Name]))" } catch { } }
-  if (-not $asm) { try { $asm = [Reflection.Assembly]::Load($an.Name) } catch { } }
+            if (-not $asm) { try { $asm = [Reflection.Assembly]::Load($an.Name) } catch { } }
             if (-not $asm) { $missing += "$($an.FullName) (from $($parent[$an.Name]))"; continue }
             foreach ($r in $asm.GetReferencedAssemblies()) { if (-not $parent.ContainsKey($r.Name)) { $parent[$r.Name] = $an.Name }; $queue.Enqueue($r) }
           }
