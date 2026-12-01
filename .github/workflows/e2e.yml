@@ -78,12 +78,17 @@ jobs:
           $obj = [Activator]::CreateInstance([type]::GetTypeFromCLSID([guid]$clsid))
           "COM object type: $($obj.GetType().FullName) from $($obj.GetType().Assembly.Location)"
           $t = $obj.GetType()
-          $prop = $null; $tt = $t; while ($tt -and -not $prop) { $prop = $tt.GetProperty('SelectedItemPaths',[Reflection.BindingFlags]'Instance,Public,NonPublic'); $tt = $tt.BaseType }
-          $paths = [string[]]@("$dir\menu.png","$dir\menu2.tif")
-          $set = $false; $tt = $t
-          while ($tt -and -not $set) { foreach ($f in $tt.GetFields([Reflection.BindingFlags]'Instance,Public,NonPublic,DeclaredOnly')) { if ($f.Name -match '(?i)selecteditempaths') { $l = New-Object 'System.Collections.Generic.List[string]'; $paths | ForEach-Object { $l.Add($_) }; $f.SetValue($obj,$l); $set = $true; "set field $($f.Name)" } }; $tt = $tt.BaseType }
-          if (-not $set) { $tt = $t; while ($tt) { $tt.GetFields([Reflection.BindingFlags]'Instance,NonPublic,DeclaredOnly') | ForEach-Object { "field $($tt.Name).$($_.Name) : $($_.FieldType)" }; $tt = $tt.BaseType } }
-          $tt = $t; $m = $null; while ($tt -and -not $m) { $m = $tt.GetMethod('CreateMenu',[Reflection.BindingFlags]'Instance,Public,NonPublic'); $tt = $tt.BaseType }
+          $bf = [Reflection.BindingFlags]'Instance,Public,NonPublic'
+          $tt = $t; $fld = $null
+          while ($tt -ne $null -and $fld -eq $null) { $fld = $tt.GetField('selectedItemPaths', $bf); $tt = $tt.BaseType }
+          "selectedItemPaths field: $fld"
+          $l = New-Object 'System.Collections.Generic.List[string]'
+          $l.Add("$dir\menu.png"); $l.Add("$dir\menu2.tif")
+          $fld.SetValue($obj, $l)
+          "selected: $(@($obj.GetType().GetProperty('SelectedItemPaths',$bf).GetValue($obj,$null)) -join ', ')"
+          $tt = $t; $cs = $null; while ($tt -ne $null -and $cs -eq $null) { $cs = $tt.GetMethod('CanShowMenu', $bf); $tt = $tt.BaseType }
+          "CanShowMenu: $($cs.Invoke($obj, $null))"
+          $tt = $t; $m = $null; while ($tt -ne $null -and $m -eq $null) { $m = $tt.GetMethod('CreateMenu', $bf); $tt = $tt.BaseType }
           $menu = $m.Invoke($obj, $null)
           function Dump($items, $indent) { foreach ($i in $items) { if ($i -is [System.Windows.Forms.ToolStripMenuItem]) { "$indent$($i.Text -replace [char]0x200B,'')"; Dump $i.DropDownItems ("$indent  ") } elseif ($i -is [System.Windows.Forms.ToolStripSeparator]) { "$indent----" } } }
           "== context menu for menu.png + menu2.tif"
