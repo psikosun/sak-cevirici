@@ -417,7 +417,9 @@ namespace FileConverter.ConversionJobs
         {
             Debug.Log("Conversion Succeed!");
 
-            this.ChangeOutputFileTimestampToMatchOriginal();
+            // Şak Çevirici 1.0.1: çıktı dosyası artık orijinalin tarihini kopyalamıyor; böylece
+            // klasör "Değiştirme tarihi"ne göre sıralıyken yeni dosya en üstte görünür.
+            // this.ChangeOutputFileTimestampToMatchOriginal();
 
             // Apply the input post conversion action.
             switch (this.InputPostConversionAction)

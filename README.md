@@ -9,6 +9,7 @@ Değişiklikler (orijinale göre):
 - Ad, sağ tık menüsü, pencere başlıkları ve kurulum ürün adı "Şak Çevirici".
 - Varsayılan dil Türkçe; eksik Türkçe metinler tamamlandı.
 - Yeni UpgradeCode, bileşen GUID'leri, COM GUID'i, kayıt defteri anahtarı (HKCU\Software\SakCevirici) ve kullanıcı klasörü (%LOCALAPPDATA%\SakCevirici): orijinal File Converter ile yan yana kurulabilir.
+- 1.0.1: Çıktı dosyası artık orijinal dosyanın tarihini kopyalamıyor (yeni dosya, tarihe göre sıralı klasörde en üstte görünür).
 - Orijinal projenin otomatik güncelleme denetimi kapatıldı (aksi halde orijinal File Converter kurulumunu indirirdi).
 
 ---

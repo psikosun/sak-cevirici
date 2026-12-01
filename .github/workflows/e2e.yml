@@ -10,6 +10,7 @@ on:
 jobs:
   e2e:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - name: Download and install
         shell: pwsh
@@ -28,7 +29,7 @@ jobs:
           $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear([System.Drawing.Color]::Orange); $g.Dispose()
           $bmp.Save('C:\t\test.tif',[System.Drawing.Imaging.ImageFormat]::Tiff)
           $bmp.Save('C:\t\test2.png',[System.Drawing.Imaging.ImageFormat]::Png)
-          Get-ChildItem C:\t
+          (Get-Item C:\t\test.tif).LastWriteTime = '2020-01-01'; (Get-Item C:\t\test2.png).LastWriteTime = '2020-01-01'; Get-ChildItem C:\t
       - name: Convert
         shell: pwsh
         run: |
@@ -36,12 +37,10 @@ jobs:
           "exe: $($exe.FullName)"
           foreach ($a in @(@('--conversion-preset','To Pdf','C:\t\test.tif'), @('--conversion-preset','To Jpg','C:\t\test2.png'))) {
             $p = Start-Process $exe.FullName -ArgumentList ($a | ForEach-Object { '"' + $_ + '"' }) -PassThru
-            if (-not $p.WaitForExit(120000)) { "timeout, killing"; $p.Kill() }
+            if (-not $p.WaitForExit(60000)) { "still running after 60s (window open), stopping"; Stop-Process -Id $p.Id -Force }
             "exit: $($p.ExitCode)"
           }
           "== C:\t"; Get-ChildItem C:\t | Format-Table Name,Length,LastWriteTime
-          "== search for outputs"
-          Get-ChildItem C:\ -Recurse -Include test.pdf,test2.jpg -ErrorAction SilentlyContinue | Select-Object FullName,LastWriteTime
           "== user data"; Get-ChildItem "$env:LOCALAPPDATA\SakCevirici" -Recurse -ErrorAction SilentlyContinue | Select-Object FullName
           Get-ChildItem "$env:LOCALAPPDATA\SakCevirici" -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { "----- $($_.FullName)"; Get-Content $_.FullName }
       - uses: actions/upload-artifact@v4
