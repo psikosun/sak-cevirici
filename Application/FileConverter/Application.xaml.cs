@@ -39,7 +39,7 @@ namespace FileConverter
                                                       {
                                                           Major = 1,
                                                           Minor = 3,
-                                                          Patch = 0,
+                                                          Patch = 1,
                                                       };
 
         private bool needToRunConversionThread;
@@ -143,7 +143,15 @@ namespace FileConverter
 
             if (this.showSettings)
             {
-                navigationService.Show(Pages.Settings);
+                // Yeni sade ayarlar penceresi (eski ön ayar penceresi artık ana akışı etkilemez).
+                Chooser.AppSettingsWindow settingsWindow = new Chooser.AppSettingsWindow();
+                if (this.MainWindow == null)
+                {
+                    this.MainWindow = settingsWindow;
+                }
+
+                settingsWindow.Show();
+                return;
             }
 
             if (this.verbose)

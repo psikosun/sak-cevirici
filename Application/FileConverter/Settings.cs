@@ -23,6 +23,9 @@ namespace FileConverter
         private int maximumNumberOfSimultaneousConversions;
         private bool copyFilesInClipboardAfterConversion = false;
         private Helpers.HardwareAccelerationMode hardwareAccelerationMode = Helpers.HardwareAccelerationMode.Off;
+        private string outputFolder = string.Empty;
+        private bool openFolderAfterConversion = false;
+        private int imageQuality = 80;
 
         public ConversionPreset GetPresetFromName(string presetName)
         {
@@ -237,9 +240,45 @@ namespace FileConverter
                 this.OnPropertyChanged();
             }
         }
+
+        /// <summary>Boşsa çıktı, kaynağın yanına yazılır.</summary>
+        [XmlElement]
+        public string OutputFolder
+        {
+            get { return this.outputFolder; }
+            set
+            {
+                this.outputFolder = value ?? string.Empty;
+                this.OnPropertyChanged();
+            }
+        }
+
+        [XmlElement]
+        public bool OpenFolderAfterConversion
+        {
+            get { return this.openFolderAfterConversion; }
+            set
+            {
+                this.openFolderAfterConversion = value;
+                this.OnPropertyChanged();
+            }
+        }
+
+        [XmlElement]
+        public int ImageQuality
+        {
+            get { return this.imageQuality; }
+            set
+            {
+                this.imageQuality = value;
+                this.OnPropertyChanged();
+            }
+        }
+
         public void OnDeserializationComplete()
         {
             this.DurationBetweenEndOfConversionsAndApplicationExit = System.Math.Max(0, System.Math.Min(10, this.DurationBetweenEndOfConversionsAndApplicationExit));
+            this.ImageQuality = System.Math.Max(1, System.Math.Min(100, this.ImageQuality == 0 ? 80 : this.ImageQuality));
 
             for (int index = 0; index < this.ConversionPresets.Count; index++)
             {

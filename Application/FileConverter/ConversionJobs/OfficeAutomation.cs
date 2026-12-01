@@ -153,7 +153,79 @@ namespace FileConverter.ConversionJobs
         }
 
         /// <summary>Microsoft Office ile bu hedefe kaydedilebilir mi (yoksa yalnız LibreOffice).</summary>
-        public static bool MicrosoftOfficeSupports(ConversionJob_Office.ApplicationName application, string targetExtension)
+        /// <summary>
+        /// Farklı Office uygulamaları arasında HTML ara biçimiyle aktarır (Excel/PowerPoint → Word, Word → Excel).
+        /// Önce Microsoft Office, eksik olan taraf için LibreOffice kullanılır.
+        /// </summary>
+        public static void ConvertViaHtml(ConversionJob_Office.ApplicationName sourceApplication, ConversionJob_Office.ApplicationName destinationApplication, string inputPath, string outputPath, string targetExtension, Action<string> reportState = null)
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "SakCevirici-html-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string htmlPath = Path.Combine(folder, "belge.html");
+                reportState?.Invoke("Ara biçim (HTML) oluşturuluyor");
+                ConvertToFormat(sourceApplication, inputPath, htmlPath, "html", reportState);
+                htmlPath = FindHtml(folder, htmlPath);
+                if (htmlPath == null)
+                {
+                    throw new Exception("HTML ara dosyası oluşturulamadı");
+                }
+
+                reportState?.Invoke($"{GetDisplayName(destinationApplication)} biçimine aktarılıyor");
+                ConvertToFormat(destinationApplication, htmlPath, outputPath, targetExtension, reportState);
+            }
+            finally
+            {
+                try { Directory.Delete(folder, true); } catch { }
+            }
+        }
+
+        private static string FindHtml(string folder, string preferred)
+        {
+            if (File.Exists(preferred) && new FileInfo(preferred).Length > 0)
+            {
+                return preferred;
+            }
+
+            string[] files = Directory.GetFiles(folder, "*.htm*", SearchOption.AllDirectories);
+            Array.Sort(files, (a, b) =>
+            {
+                bool aSide = a.IndexOf("_files", StringComparison.OrdinalIgnoreCase) >= 0 || a.IndexOf(".files", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool bSide = b.IndexOf("_files", StringComparison.OrdinalIgnoreCase) >= 0 || b.IndexOf(".files", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (aSide != bSide)
+                {
+                    return aSide ? 1 : -1;
+                }
+
+                return new FileInfo(b).Length.CompareTo(new FileInfo(a).Length);
+            });
+
+            return files.Length > 0 ? files[0] : null;
+        }
+
+        public static bool CanCrossConvert(ConversionJob_Office.ApplicationName sourceApplication, ConversionJob_Office.ApplicationName destinationApplication)
+        {
+            return IsLibreOfficeAvailable ||
+                (IsMicrosoftOfficeAvailable(sourceApplication) && IsMicrosoftOfficeAvailable(destinationApplication));
+        }
+
+        public static string GetCrossUnavailableReason(ConversionJob_Office.ApplicationName sourceApplication, ConversionJob_Office.ApplicationName destinationApplication)
+        {
+            if (IsMicrosoftOfficeAvailable(sourceApplication) && !IsMicrosoftOfficeAvailable(destinationApplication))
+            {
+                return $"{GetDisplayName(destinationApplication)} veya LibreOffice kurulu değil";
+            }
+
+            if (IsMicrosoftOfficeAvailable(destinationApplication) && !IsMicrosoftOfficeAvailable(sourceApplication))
+            {
+                return $"{GetDisplayName(sourceApplication)} veya LibreOffice kurulu değil";
+            }
+
+            return $"{GetDisplayName(sourceApplication)} ve {GetDisplayName(destinationApplication)} veya LibreOffice kurulu değil";
+        }
+
+                public static bool MicrosoftOfficeSupports(ConversionJob_Office.ApplicationName application, string targetExtension)
         {
             switch (application)
             {
@@ -226,7 +298,10 @@ namespace FileConverter.ConversionJobs
                 case "rtf": return "rtf:Rich Text Format";
                 case "txt": return "txt:Text (encoded):UTF8";
                 case "epub": return "epub:EPUB";
-                case "html": return application == ConversionJob_Office.ApplicationName.Excel ? "html:HTML (StarCalc)" : "html:XHTML Writer File:UTF8";
+                case "html":
+                    if (application == ConversionJob_Office.ApplicationName.Excel) return "html:HTML (StarCalc)";
+                    if (application == ConversionJob_Office.ApplicationName.PowerPoint) return "html:HTML (StarImpress)";
+                    return "html:XHTML Writer File:UTF8";
                 case "xlsx": return "xlsx:Calc MS Excel 2007 XML";
                 case "xls": return "xls:MS Excel 97";
                 case "ods": return "ods:calc8";
@@ -244,6 +319,8 @@ namespace FileConverter.ConversionJobs
             {
                 case "htm":
                 case "html":
+                    if (application == ConversionJob_Office.ApplicationName.Excel) return "HTML (StarCalc)";
+                    if (application == ConversionJob_Office.ApplicationName.PowerPoint) return "HTML (StarImpress)";
                     return "HTML (StarWriter)";
                 case "txt":
                     return "Text (encoded):UTF8";
@@ -354,6 +431,7 @@ namespace FileConverter.ConversionJobs
                 case "pptx": return 24; // ppSaveAsOpenXMLPresentation
                 case "ppt": return 1;   // ppSaveAsPresentation
                 case "odp": return 35;  // ppSaveAsOpenDocumentPresentation
+                case "html": return 12; // ppSaveAsHTML
                 default: throw new Exception($"PowerPoint {targetExtension.ToUpperInvariant()} olarak kaydedemez");
             }
         }

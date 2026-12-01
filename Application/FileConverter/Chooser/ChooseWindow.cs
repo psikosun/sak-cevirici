@@ -156,11 +156,17 @@ namespace FileConverter.Chooser
             bottom.Children.Add(this.statusText);
             ScrollViewer resultsScroll = new ScrollViewer { MaxHeight = 120, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = this.resultsPanel };
             bottom.Children.Add(resultsScroll);
-            StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
-            buttons.Children.Add(this.openFolderButton);
+            DockPanel buttons = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+            Button settingsButton = new Button { Content = "Ayarlar", MinWidth = 120, Height = 32, ToolTip = "Kayıt yeri, görsel kalitesi ve diğer ayarlar" };
+            settingsButton.Click += (sender, args) => this.OpenSettings();
+            DockPanel.SetDock(settingsButton, Dock.Left);
+            buttons.Children.Add(settingsButton);
+            StackPanel rightButtons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            rightButtons.Children.Add(this.openFolderButton);
             Button closeButton = new Button { Content = "Kapat", MinWidth = 120, Height = 32 };
             closeButton.Click += (sender, args) => this.Close();
-            buttons.Children.Add(closeButton);
+            rightButtons.Children.Add(closeButton);
+            buttons.Children.Add(rightButtons);
             bottom.Children.Add(buttons);
             DockPanel.SetDock(bottom, Dock.Bottom);
             root.Children.Add(bottom);
@@ -220,7 +226,7 @@ namespace FileConverter.Chooser
             foreach (string group in orderedGroups)
             {
                 List<Tuple<ConversionTarget, TargetAvailability>> items = FormatCatalog.Targets
-                    .Where(t => t.Group == group)
+                    .Where(t => FormatCatalog.DisplayGroup(t, this.files) == group)
                     .Select(t => Tuple.Create(t, FormatCatalog.Evaluate(t, this.files)))
                     .ToList();
                 bool anyAvailable = items.Any(item => item.Item2.Relevant);
@@ -349,6 +355,11 @@ namespace FileConverter.Chooser
             dialog.Loaded += (sender, args) => { box.Focus(); box.SelectAll(); };
             dialog.ShowDialog();
             return result;
+        }
+
+        private void OpenSettings()
+        {
+            AppSettingsWindow.Open(this);
         }
 
         private void PickFiles()
@@ -552,7 +563,8 @@ namespace FileConverter.Chooser
 
             if (failed == 0)
             {
-                this.ShowStatus($"Bitti! {succeeded} dosya {target.Label} olarak orijinalin yanına kaydedildi.", Green);
+                string where = AppOptions.CustomOutputFolder != null ? AppOptions.CustomOutputFolder : "orijinalin yanına";
+                this.ShowStatus($"Bitti! {succeeded} dosya {target.Label} olarak {where} kaydedildi.", Green);
             }
             else if (succeeded == 0)
             {
@@ -564,6 +576,24 @@ namespace FileConverter.Chooser
             }
 
             this.openFolderButton.IsEnabled = this.firstOutputPath != null;
+            if (succeeded > 0 && AppOptions.OpenFolderAfterConversion)
+            {
+                this.RevealOutput();
+            }
+
+            if (succeeded > 0 && AppOptions.Current?.CopyFilesInClipboardAfterConversion == true)
+            {
+                try
+                {
+                    string paths = string.Join(Environment.NewLine, results.Where(r => r.Item1).Select(r => r.Item3));
+                    Clipboard.SetText(paths);
+                }
+                catch (Exception exception)
+                {
+                    Debug.Log($"Pano güncellenemedi: {exception.Message}");
+                }
+            }
+
             Debug.Log($"Pencere dönüştürmesi bitti: {target.Id}, başarılı {succeeded}, başarısız {failed}.");
         }
 

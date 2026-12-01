@@ -212,6 +212,9 @@ jobs:
           Expect 'xlsx' 'pdf' 'KIRMIZI' '*Excel veya LibreOffice*'; Expect 'xlsx' 'ods' 'KIRMIZI' '*Excel veya LibreOffice*'; Expect 'xlsx' 'csv' 'KIRMIZI'; Expect 'xlsx' 'xlsx' 'KIRMIZI' '*zaten*'; Expect 'xlsx' 'pptx' 'KIRMIZI'; Expect 'xlsx' 'mp3' 'KIRMIZI'
           Expect 'pptx' 'pdf' 'KIRMIZI' '*PowerPoint veya LibreOffice*'; Expect 'pptx' 'odp' 'KIRMIZI' '*PowerPoint veya LibreOffice*'; Expect 'pptx' 'png' 'KIRMIZI'; Expect 'pptx' 'pptx' 'KIRMIZI' '*zaten*'; Expect 'pptx' 'xlsx' 'KIRMIZI'
           Expect 'docx' 'odt' 'KIRMIZI' '*Word veya LibreOffice*'; Expect 'docx' 'epub' 'KIRMIZI' '*LibreOffice*'; Expect 'docx' 'txt' 'KIRMIZI'
+          Expect 'xlsx' 'docx' 'KIRMIZI' '*LibreOffice*'; Expect 'xlsx' 'odt' 'KIRMIZI' '*LibreOffice*'; Expect 'xlsx' 'rtf' 'KIRMIZI' '*LibreOffice*'
+          Expect 'pptx' 'docx' 'KIRMIZI' '*LibreOffice*'; Expect 'pptx' 'odt' 'KIRMIZI' '*LibreOffice*'
+          Expect 'docx' 'xlsx' 'KIRMIZI' '*LibreOffice*'; Expect 'docx' 'csv' 'KIRMIZI' '*LibreOffice*'
           foreach ($id in 'pdf','html','txt','docx') { Expect 'md' $id 'YESIL' }; Expect 'md' 'epub' 'KIRMIZI' '*LibreOffice*'; Expect 'md' 'odt' 'KIRMIZI'
           foreach ($id in 'pdf','html','docx') { Expect 'txt' $id 'YESIL' }; Expect 'txt' 'txt' 'KIRMIZI' '*zaten*'
           foreach ($id in 'pdf','txt','docx') { Expect 'html' $id 'YESIL' }
@@ -226,6 +229,7 @@ jobs:
 
           # Start screen (no files) and chooser with a png
           $p0 = Start-Process $exe -PassThru; Start-Sleep 6; Shot 'start-empty'; Stop-Process -Id $p0.Id -Force
+          $ps = Start-Process $exe -ArgumentList '--settings' -PassThru; Start-Sleep 5; Shot 'settings'; if (-not $ps.HasExited) { Stop-Process -Id $ps.Id -Force }
           $p1 = Start-Process $exe -ArgumentList '--choose',"`"$png`"" -PassThru; Start-Sleep 6; Shot 'choose-png'; Stop-Process -Id $p1.Id -Force
           $p2 = Start-Process $exe -ArgumentList '--choose',"`"$docx`"" -PassThru; Start-Sleep 6; Shot 'choose-docx-no-office'; Stop-Process -Id $p2.Id -Force
 
@@ -388,6 +392,23 @@ jobs:
           $lo['docx2doc'] = Run2 'docx2doc' "--convert-to doc `"$docx`"" "$db.doc"
           $lo['docx2html'] = Run2 'docx2html' "--convert-to html `"$docx`"" "$db.html"
           $lo['docx2epub'] = (Run2 'docx2epub' "--convert-to epub `"$docx`"" "$db.epub") -and (Zipped "$db.epub")
+          function DocxText($f) {
+            if (-not (Test-Path -LiteralPath $f)) { return '' }
+            $z = [System.IO.Compression.ZipFile]::OpenRead($f); $e = $z.GetEntry('word/document.xml'); $sr = New-Object IO.StreamReader($e.Open()); $xml = $sr.ReadToEnd(); $sr.Close(); $z.Dispose()
+            return (([regex]::Matches($xml,'<w:t[^>]*>([^<]*)</w:t>') | ForEach-Object { $_.Groups[1].Value }) -join ' ')
+          }
+          $xr = Get-Content "$env:GITHUB_WORKSPACE\out\report-xlsx-libreoffice.txt" -Encoding utf8
+          $pr = Get-Content "$env:GITHUB_WORKSPACE\out\report-pptx-libreoffice.txt" -Encoding utf8
+          $dr = Get-Content "$env:GITHUB_WORKSPACE\out\report-docx-libreoffice.txt" -Encoding utf8
+          $lo['xlsxDocxGreen'] = ($xr | Where-Object { $_ -like '*|docx|*' }) -like '*|YESIL|*'
+          $lo['pptxDocxGreen'] = ($pr | Where-Object { $_ -like '*|docx|*' }) -like '*|YESIL|*'
+          $lo['docxXlsxGreen'] = ($dr | Where-Object { $_ -like '*|xlsx|*' }) -like '*|YESIL|*'
+          $lo['xlsx2docx'] = (Run2 'xlsx2docx' "--convert-to docx `"$xlsx`"" "$xb.docx") -and ((DocxText "$xb.docx") -like '*Ürün*')
+          if ($lo['xlsx2docx']) { Write-Host "xlsx2docx text: $(DocxText "$xb.docx")" }
+          $lo['xlsx2odt'] = (Run2 'xlsx2odt' "--convert-to odt `"$xlsx`"" "$xb.odt") -and (Zipped "$xb.odt")
+          $lo['pptx2docx'] = (Run2 'pptx2docx' "--convert-to docx `"$pptx`"" "$pb.docx") -and ((DocxText "$pb.docx") -like '*slayt*' -or (DocxText "$pb.docx") -like '*Şak*' -or (Zipped "$pb.docx"))
+          if (Test-Path -LiteralPath "$pb.docx") { Write-Host "pptx2docx text: $(DocxText "$pb.docx")" }
+          $lo['docx2xlsx'] = (Run2 'docx2xlsx' "--convert-to xlsx `"$docx`"" "$db.xlsx") -and (Zipped "$db.xlsx")
           $lo['md2odt'] = Run2 'md2odt' "--convert-to odt `"$md`"" (Join-Path $dir 'notlar ğ.odt')
           $lo['md2epub'] = Run2 'md2epub' "--convert-to epub `"$md`"" (Join-Path $dir 'notlar ğ.epub')
           Get-ChildItem $dir | Format-Table Name,Length -AutoSize | Out-String -Width 200

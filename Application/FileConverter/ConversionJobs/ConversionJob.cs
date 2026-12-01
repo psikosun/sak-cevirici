@@ -300,6 +300,8 @@ namespace FileConverter.ConversionJobs
                 this.OutputFilePaths[index] = path;
             }
 
+            this.ApplyOutputFolderSetting();
+
             this.CurrentOutputFilePathIndex = 0;
 
             // Check if the input file is located on a cd drive.
@@ -388,6 +390,35 @@ namespace FileConverter.ConversionJobs
 
             this.CancelIsRequested = true;
             this.ConversionFailed(Properties.Resources.ErrorCanceled);
+        }
+
+        /// <summary>Kullanıcı özel bir klasör seçtiyse çıktı yollarını oraya taşır.</summary>
+        private void ApplyOutputFolderSetting()
+        {
+            string folder = FileConverter.Chooser.AppOptions.CustomOutputFolder;
+            if (string.IsNullOrEmpty(folder) || this.OutputFilePaths == null)
+            {
+                return;
+            }
+
+            for (int index = 0; index < this.OutputFilePaths.Length; index++)
+            {
+                string path = this.OutputFilePaths[index];
+                if (string.IsNullOrEmpty(path))
+                {
+                    continue;
+                }
+
+                string moved = System.IO.Path.Combine(folder, System.IO.Path.GetFileName(path));
+                if (!PathHelpers.CreateFolders(moved))
+                {
+                    this.ConversionFailed(Properties.Resources.ErrorFailToCreateOutputPathFolders);
+                    return;
+                }
+
+                moved = PathHelpers.GenerateUniquePath(moved, this.OutputFilePaths);
+                this.OutputFilePaths[index] = moved;
+            }
         }
 
         protected virtual string[] GetPredefinedOutputFilePaths()

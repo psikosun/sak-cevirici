@@ -100,7 +100,7 @@ namespace FileConverter
             string baseExtension = System.IO.Path.GetExtension(path);
             string basePath = path.Substring(0, path.Length - baseExtension.Length);
             int index = 2;
-            while (System.IO.File.Exists(path) ||
+            while (System.IO.File.Exists(path) || System.IO.Directory.Exists(path) ||
                 (blacklist != null && System.Array.Exists(blacklist, match => match == path)))
             {
                 path = $"{basePath} ({index}){baseExtension}";

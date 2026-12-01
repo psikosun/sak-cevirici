@@ -282,6 +282,45 @@ namespace FileConverter.Chooser
             });
         }
 
+        private static ConversionRoute OfficeViaHtml(ConversionJob_Office.ApplicationName source, ConversionJob_Office.ApplicationName destination, string targetExtension, string reason)
+        {
+            return Custom(targetExtension.ToUpperInvariant(),
+                () => OfficeAutomation.CanCrossConvert(source, destination)
+                    ? Yes(reason)
+                    : Missing(OfficeAutomation.GetCrossUnavailableReason(source, destination)),
+                OutputBeside(targetExtension),
+                (job, file) => OfficeAutomation.ConvertViaHtml(source, destination, file, job.OutputFilePath, targetExtension, state => job.Report(state, -1)));
+        }
+
+        /// <summary>Kaynak türe göre ilgili hedefleri (ör. Excel→Word) kendi grubunda gösterir.</summary>
+        public static string DisplayGroup(ConversionTarget target, IList<string> files)
+        {
+            if (files == null || files.Count == 0)
+            {
+                return target.Group;
+            }
+
+            List<string> extensions = files.Select(GetExtension).Distinct().ToList();
+            string[] wordTargets = { "docx", "doc", "odt", "rtf" };
+            string[] sheetTargets = { "xlsx", "xls", "ods", "csv" };
+            if (extensions.All(e => In(e, SheetExtensions)) && wordTargets.Contains(target.Id))
+            {
+                return GroupSheet;
+            }
+
+            if (extensions.All(e => In(e, SlideExtensions)) && wordTargets.Contains(target.Id))
+            {
+                return GroupSlides;
+            }
+
+            if (extensions.All(e => In(e, WordExtensions) || In(e, TextExtensions)) && sheetTargets.Contains(target.Id))
+            {
+                return GroupDocument;
+            }
+
+            return target.Group;
+        }
+
         private static ConversionRoute Ffmpeg(string targetExtension, string arguments)
         {
             return Custom(targetExtension.ToUpperInvariant(), OutputBeside(targetExtension), (job, file) => ExtraTools.Ffmpeg(file, job.OutputFilePath, arguments));
@@ -420,12 +459,37 @@ namespace FileConverter.Chooser
                         return TextDocx(ext);
                     }
 
+                    if (In(ext, SheetExtensions))
+                    {
+                        return OfficeViaHtml(Excel, Word, "docx", "Tablo Word belgesine aktarılır");
+                    }
+
+                    if (In(ext, SlideExtensions))
+                    {
+                        return OfficeViaHtml(PowerPoint, Word, "docx", "Slaytlar Word belgesine aktarılır");
+                    }
+
                     return null;
 
                 case "doc":
                 case "odt":
                 case "rtf":
-                    return In(ext, WordExtensions) || In(ext, "txt", "md", "markdown", "html", "htm", "epub") ? OfficeSave(Word, target.Id, ext) : null;
+                    if (In(ext, WordExtensions) || In(ext, "txt", "md", "markdown", "html", "htm", "epub"))
+                    {
+                        return OfficeSave(Word, target.Id, ext);
+                    }
+
+                    if (In(ext, SheetExtensions))
+                    {
+                        return OfficeViaHtml(Excel, Word, target.Id, "Tablo Word belgesine aktarılır");
+                    }
+
+                    if (In(ext, SlideExtensions))
+                    {
+                        return OfficeViaHtml(PowerPoint, Word, target.Id, "Slaytlar Word belgesine aktarılır");
+                    }
+
+                    return null;
 
                 case "txt":
                     if (In(ext, WordExtensions))
@@ -465,7 +529,17 @@ namespace FileConverter.Chooser
                 case "xls":
                 case "ods":
                 case "csv":
-                    return In(ext, SheetExtensions) ? OfficeSave(Excel, target.Id, ext) : null;
+                    if (In(ext, SheetExtensions))
+                    {
+                        return OfficeSave(Excel, target.Id, ext);
+                    }
+
+                    if (In(ext, WordExtensions) || In(ext, "txt", "md", "markdown", "html", "htm"))
+                    {
+                        return OfficeViaHtml(Word, Excel, target.Id, "Tablolar Excel'e aktarılır");
+                    }
+
+                    return null;
 
                 case "pptx":
                 case "ppt":
@@ -725,18 +799,19 @@ namespace FileConverter.Chooser
                 }
 
                 ConversionPreset preset = new ConversionPreset(target.Label, target.OutputType, extension);
-                if (target.OutputType == OutputType.Webp)
+                int quality = AppOptions.ImageQuality;
+                if (target.OutputType == OutputType.Webp || target.OutputType == OutputType.Jpg)
                 {
-                    preset.SetSettingsValue(ConversionPreset.ConversionSettingKeys.ImageQuality, "80");
+                    preset.SetSettingsValue(ConversionPreset.ConversionSettingKeys.ImageQuality, quality.ToString());
                 }
                 else if (target.OutputType == OutputType.Avif)
                 {
-                    preset.SetSettingsValue(ConversionPreset.ConversionSettingKeys.ImageQuality, "60");
+                    preset.SetSettingsValue(ConversionPreset.ConversionSettingKeys.ImageQuality, Math.Max(40, quality - 20).ToString());
                 }
 
                 if (target.Kind == TargetKind.Resize)
                 {
-                    preset.SetSettingsValue(ConversionPreset.ConversionSettingKeys.ImageQuality, "85");
+                    preset.SetSettingsValue(ConversionPreset.ConversionSettingKeys.ImageQuality, quality.ToString());
                     if (target.ResizeScale != null)
                     {
                         preset.SetSettingsValue(ConversionPreset.ConversionSettingKeys.ImageScale, target.ResizeScale);
