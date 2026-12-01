@@ -146,7 +146,7 @@ namespace FileConverter.Chooser
                 case TargetKind.PdfToWord:
                     return extensions.All(e => e == "pdf")
                         ? new TargetAvailability(true, OfficeAutomation.IsMicrosoftOfficeAvailable(ConversionJob_Office.ApplicationName.Word)
-                            ? "Word ile, düzen korunarak"
+                            ? "Word 2013 ve sonrası düzeni korur; eski Word'de yalnızca metin aktarılır"
                             : "Word kurulu değil: yalnızca metin aktarılır")
                         : new TargetAvailability(false, "Sadece PDF dosyaları Word'e çevrilebilir");
 

@@ -8,7 +8,7 @@ on:
         required: true
       old_msi_url:
         description: Older public MSI to install first (upgrade test); empty to skip
-        default: https://github.com/psikosun/sak-cevirici-indir/releases/download/v1.1.0/SakCevirici-setup.msi
+        default: https://github.com/psikosun/sak-cevirici-indir/releases/download/v1.2.0/SakCevirici-setup.msi
       libreoffice:
         description: Install LibreOffice and test the fallback
         default: "true"
@@ -115,7 +115,7 @@ jobs:
           & "$inst\ffmpeg.exe" -hide_banner -loglevel error -f lavfi -i "sine=frequency=440:duration=2" (Join-Path $dir 'ses.mp3')
           & "$inst\ffmpeg.exe" -hide_banner -loglevel error -f lavfi -i "testsrc=duration=2:size=320x240:rate=15" -f lavfi -i "sine=frequency=660:duration=2" -shortest -pix_fmt yuv420p -c:a aac (Join-Path $dir 'video.mp4')
           $html = Join-Path $env:TEMP 'metin.html'
-          Set-Content $html '<html><meta charset="utf-8"><body><h1>Merhaba Şak Çevirici</h1></body></html>' -Encoding utf8
+          Set-Content $html '<html><meta charset="utf-8"><body><h1>Merhaba Şak Çevirici</h1><p>Birinci sayfa metni: ığüşöç.</p><div style="page-break-before:always"></div><h2>İkinci sayfa</h2><p>Hastane bilgi yönetim sistemi raporu.</p><div style="page-break-before:always"></div><h2>Üçüncü sayfa</h2><p>Son sayfa.</p></body></html>' -Encoding utf8
           $pdf = Join-Path $dir 'metin belgesi.pdf'
           $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"; if (-not (Test-Path $edge)) { $edge = "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" }
           & $edge --headless --disable-gpu --no-pdf-header-footer "--print-to-pdf=$pdf" "file:///$($html -replace '\\','/')" 2>$null | Out-Null
@@ -183,6 +183,18 @@ jobs:
           $res['tif2pdf'] = (Run 'tif2pdf' "--convert-to pdf `"$tif`"" (Join-Path $dir 'TARAMA İÇİN Ğ.pdf')).ok
           $res['mp42mp3'] = (Run 'mp42mp3' "--convert-to mp3 `"$(Join-Path $dir 'video.mp4')`"" (Join-Path $dir 'video.mp3')).ok
           $res['merge'] = (Run 'merge' "--convert-to merge-pdf `"$png`" `"$tif`"" (Join-Path $dir 'resim şüç - birleştirilmiş.pdf')).ok
+
+          # PDF -> Word (no Word on runner: text fallback). Must contain real text, never raw PDF source.
+          $docxOut = Join-Path $dir 'metin belgesi.docx'
+          $res['pdf2docx'] = (Run 'pdf2docx' "--convert-to docx `"$pdf`"" $docxOut).ok
+          if (Test-Path -LiteralPath $docxOut) {
+            $z = [System.IO.Compression.ZipFile]::OpenRead($docxOut); $e = $z.GetEntry('word/document.xml'); $sr = New-Object IO.StreamReader($e.Open()); $xml = $sr.ReadToEnd(); $sr.Close(); $z.Dispose()
+            $text = (([regex]::Matches($xml,'<w:t[^>]*>([^<]*)</w:t>') | ForEach-Object { $_.Groups[1].Value }) -join ' ')
+            "docx text: $text"
+            "docx page breaks: $(([regex]::Matches($xml,'w:type="page"')).Count)"
+            $res['pdf2docxNoRawPdf'] = -not ($xml -match '%PDF|FlateDecode|endobj')
+            $res['pdf2docxHasText'] = ($text -like '*Merhaba*') -and ($text -like '*Hastane*') -and ($text -like '*ığüşöç*')
+          } else { $res['pdf2docxNoRawPdf'] = $false; $res['pdf2docxHasText'] = $false }
 
           # Office without Office/LibreOffice: must show an error, not crash.
           $before = @(Get-ChildItem "$env:LOCALAPPDATA\SakCevirici\crash-*.log" -ErrorAction SilentlyContinue).Count

@@ -4,6 +4,7 @@ namespace FileConverter.ConversionJobs
 {
     using System;
     using System.IO;
+    using System.Linq;
     using System.IO.Packaging;
     using System.Text;
     using System.Xml;
@@ -45,10 +46,12 @@ namespace FileConverter.ConversionJobs
                 try
                 {
                     this.ConvertWithWord();
-                    if (File.Exists(this.OutputFilePath))
+                    if (File.Exists(this.OutputFilePath) && !DocxContainsRawPdf(this.OutputFilePath))
                     {
                         return;
                     }
+
+                    Debug.Log("Word çıktısı geçersiz (ham PDF), metin aktarımına geçiliyor.");
                 }
                 catch (Exception exception)
                 {
@@ -65,21 +68,93 @@ namespace FileConverter.ConversionJobs
 
         private void ConvertWithWord()
         {
-            // Late-bound COM: Word 2013+ PDF'i düzenlenebilir belge olarak açabilir (eski sürümlerde hata verir, metin aktarımına geçilir).
+            // Late-bound COM. Word 2013 (sürüm 15) ve sonrası PDF'i "PDF Reflow" ile düzenlenebilir belgeye çevirir.
+            // Daha eski Word PDF'i düz metin gibi açıp ham PDF kodunu gösterir; o durumda metin aktarımı kullanılır.
             Type wordType = Type.GetTypeFromProgID(OfficeAutomation.WordProgId, true);
             dynamic application = Activator.CreateInstance(wordType);
             bool quit = true;
+            object previousPdfWarning = null;
             try
             {
                 try { quit = (int)application.Documents.Count == 0; } catch { }
                 try { application.Visible = false; } catch { }
                 try { application.DisplayAlerts = 0; } catch { }
+
+                double version = 0;
+                try
+                {
+                    string versionText = (string)application.Version;
+                    double.TryParse(versionText.Split('.')[0], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out version);
+                }
+                catch
+                {
+                }
+
+                Debug.Log($"Word sürümü: {version}");
+                if (version < 15)
+                {
+                    throw new Exception($"Word sürümü PDF açmayı desteklemiyor ({version})");
+                }
+
+                try
+                {
+                    previousPdfWarning = application.Options.DisableConvertPdfWarning;
+                    application.Options.DisableConvertPdfWarning = true;
+                }
+                catch
+                {
+                }
+
+                // PDF dönüştürücüsünü açıkça seç; bulunamazsa otomatik (wdOpenFormatAuto = 0). Asla metin biçimi kullanma.
+                int openFormat = 0;
+                try
+                {
+                    foreach (dynamic converter in application.FileConverters)
+                    {
+                        string extensions = string.Empty;
+                        try { extensions = ((string)converter.Extensions ?? string.Empty).ToLowerInvariant(); } catch { }
+                        bool canOpen = false;
+                        try { canOpen = (bool)converter.CanOpen; } catch { }
+                        if (canOpen && extensions.Split(' ', ';', ',').Any(e => e.Trim('*', '.', ' ') == "pdf"))
+                        {
+                            openFormat = (int)converter.OpenFormat;
+                            Debug.Log($"Word PDF dönüştürücüsü: {(string)converter.FormatName} ({openFormat})");
+                            break;
+                        }
+                    }
+                }
+                catch (Exception exception)
+                {
+                    Debug.Log($"Word dönüştürücü listesi okunamadı: {exception.Message}");
+                }
+
                 Debug.Log("Word ile PDF açılıyor.");
-                dynamic document = application.Documents.Open(this.InputFilePath, false, true, false);
+                dynamic document = application.Documents.Open(
+                    FileName: this.InputFilePath,
+                    ConfirmConversions: false,
+                    ReadOnly: true,
+                    AddToRecentFiles: false,
+                    Format: openFormat,
+                    Visible: false);
                 this.Progress = 0.6f;
                 try
                 {
-                    document.SaveAs(this.OutputFilePath, 16); // wdFormatDocumentDefault (.docx)
+                    string head = string.Empty;
+                    try
+                    {
+                        string text = (string)document.Content.Text ?? string.Empty;
+                        head = text.Substring(0, Math.Min(4000, text.Length));
+                    }
+                    catch
+                    {
+                    }
+
+                    if (LooksLikeRawPdf(head))
+                    {
+                        throw new Exception("Word PDF'i metin olarak açtı (ham PDF kodu); metin aktarımına geçiliyor");
+                    }
+
+                    document.SaveAs2(FileName: this.OutputFilePath, FileFormat: 16); // wdFormatDocumentDefault (.docx)
                 }
                 finally
                 {
@@ -89,12 +164,58 @@ namespace FileConverter.ConversionJobs
             }
             finally
             {
+                if (previousPdfWarning != null)
+                {
+                    try { application.Options.DisableConvertPdfWarning = previousPdfWarning; } catch { }
+                }
+
                 if (quit)
                 {
                     try { application.Quit(0); } catch { }
                 }
 
                 try { System.Runtime.InteropServices.Marshal.FinalReleaseComObject((object)application); } catch { }
+            }
+        }
+
+        private static bool LooksLikeRawPdf(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return false;
+            }
+
+            string trimmed = text.TrimStart();
+            return trimmed.StartsWith("%PDF", StringComparison.Ordinal) ||
+                   (text.Contains(" obj") && text.Contains("endobj")) ||
+                   text.Contains("/FlateDecode") ||
+                   text.Contains("/Type/Catalog") || text.Contains("/Type /Catalog");
+        }
+
+        private static bool DocxContainsRawPdf(string docxPath)
+        {
+            try
+            {
+                using (Package package = Package.Open(docxPath, FileMode.Open, FileAccess.Read))
+                {
+                    Uri partUri = PackUriHelper.CreatePartUri(new Uri("/word/document.xml", UriKind.Relative));
+                    if (!package.PartExists(partUri))
+                    {
+                        return false;
+                    }
+
+                    using (StreamReader reader = new StreamReader(package.GetPart(partUri).GetStream()))
+                    {
+                        char[] buffer = new char[200000];
+                        int read = reader.ReadBlock(buffer, 0, buffer.Length);
+                        return LooksLikeRawPdf(new string(buffer, 0, read));
+                    }
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.Log($"DOCX denetlenemedi: {exception.Message}");
+                return false;
             }
         }
 
