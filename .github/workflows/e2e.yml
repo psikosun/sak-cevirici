@@ -79,7 +79,10 @@ jobs:
           "COM object type: $($obj.GetType().FullName) from $($obj.GetType().Assembly.Location)"
           $t = $obj.GetType()
           $prop = $null; $tt = $t; while ($tt -and -not $prop) { $prop = $tt.GetProperty('SelectedItemPaths',[Reflection.BindingFlags]'Instance,Public,NonPublic'); $tt = $tt.BaseType }
-          $prop.SetValue($obj, [string[]]@("$dir\menu.png","$dir\menu2.tif"), $null)
+          $paths = [string[]]@("$dir\menu.png","$dir\menu2.tif")
+          $set = $false; $tt = $t
+          while ($tt -and -not $set) { foreach ($f in $tt.GetFields([Reflection.BindingFlags]'Instance,Public,NonPublic,DeclaredOnly')) { if ($f.Name -match '(?i)selecteditempaths' -and $f.FieldType.IsAssignableFrom([string[]])) { $f.SetValue($obj,$paths); $set = $true; "set field $($f.Name)" } }; $tt = $tt.BaseType }
+          if (-not $set) { $tt = $t; while ($tt) { $tt.GetFields([Reflection.BindingFlags]'Instance,NonPublic,DeclaredOnly') | ForEach-Object { "field $($tt.Name).$($_.Name) : $($_.FieldType)" }; $tt = $tt.BaseType } }
           $tt = $t; $m = $null; while ($tt -and -not $m) { $m = $tt.GetMethod('CreateMenu',[Reflection.BindingFlags]'Instance,Public,NonPublic'); $tt = $tt.BaseType }
           $menu = $m.Invoke($obj, $null)
           function Dump($items, $indent) { foreach ($i in $items) { if ($i -is [System.Windows.Forms.ToolStripMenuItem]) { "$indent$($i.Text -replace [char]0x200B,'')"; Dump $i.DropDownItems ("$indent  ") } elseif ($i -is [System.Windows.Forms.ToolStripSeparator]) { "$indent----" } } }
@@ -111,7 +114,7 @@ jobs:
             $psi = New-Object System.Diagnostics.ProcessStartInfo $exe
             $psi.UseShellExecute = $false
             $psi.Arguments = $argString
-            "ARGS[$tag]: $argString"
+            Write-Host "ARGS[$tag]: $argString"
             $p = [System.Diagnostics.Process]::Start($psi)
             $sw = [Diagnostics.Stopwatch]::StartNew()
             while (-not (Test-Path $expected) -and $sw.Elapsed.TotalSeconds -lt 90) { Start-Sleep 1 }
@@ -122,8 +125,8 @@ jobs:
             if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
             Get-Process explorer -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | ForEach-Object { $_.CloseMainWindow() | Out-Null }
             $ok = Test-Path $expected
-            "RESULT[$tag]: $ok  ($expected)"
-            return $ok
+            Write-Host "RESULT[$tag]: $ok  ($expected)"
+            return [bool]$ok
           }
           $r = @{}
           $r.pdf    = Run "--conversion-preset  `"PDF'e çevir`" `"$tif`"" (Join-Path $dir 'TARAMA İÇİN Ğ.pdf') 'tif2pdf'
