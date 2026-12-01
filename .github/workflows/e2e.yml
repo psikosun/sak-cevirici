@@ -1,0 +1,53 @@
+name: E2E test (install + convert)
+
+on:
+  workflow_dispatch:
+    inputs:
+      msi_url:
+        description: MSI URL to test
+        default: https://github.com/psikosun/sak-cevirici-indir/releases/download/v1.0/SakCevirici-setup.msi
+
+jobs:
+  e2e:
+    runs-on: windows-latest
+    steps:
+      - name: Download and install
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "${{ github.event.inputs.msi_url }}" -OutFile setup.msi
+          $p = Start-Process msiexec -ArgumentList '/i','setup.msi','/qn','/l*v','install.log' -Wait -PassThru
+          "msiexec exit: $($p.ExitCode)"
+          Get-ChildItem 'C:\Program Files' | Where-Object Name -like '*evirici*' | ForEach-Object { $_.FullName; Get-ChildItem $_.FullName | Select-Object -First 50 Name }
+          Get-ItemProperty 'HKCU:\Software\SakCevirici' -ErrorAction SilentlyContinue | Format-List
+      - name: Make test images
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          New-Item -ItemType Directory -Force C:\t | Out-Null
+          $bmp = New-Object System.Drawing.Bitmap 200,100
+          $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear([System.Drawing.Color]::Orange); $g.Dispose()
+          $bmp.Save('C:\t\test.tif',[System.Drawing.Imaging.ImageFormat]::Tiff)
+          $bmp.Save('C:\t\test2.png',[System.Drawing.Imaging.ImageFormat]::Png)
+          Get-ChildItem C:\t
+      - name: Convert
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem 'C:\Program Files' -Recurse -Filter FileConverter.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          "exe: $($exe.FullName)"
+          foreach ($a in @(@('--conversion-preset','To Pdf','C:\t\test.tif'), @('--conversion-preset','To Jpg','C:\t\test2.png'))) {
+            $p = Start-Process $exe.FullName -ArgumentList ($a | ForEach-Object { '"' + $_ + '"' }) -PassThru
+            if (-not $p.WaitForExit(120000)) { "timeout, killing"; $p.Kill() }
+            "exit: $($p.ExitCode)"
+          }
+          "== C:\t"; Get-ChildItem C:\t | Format-Table Name,Length,LastWriteTime
+          "== search for outputs"
+          Get-ChildItem C:\ -Recurse -Include test.pdf,test2.jpg -ErrorAction SilentlyContinue | Select-Object FullName,LastWriteTime
+          "== user data"; Get-ChildItem "$env:LOCALAPPDATA\SakCevirici" -Recurse -ErrorAction SilentlyContinue | Select-Object FullName
+          Get-ChildItem "$env:LOCALAPPDATA\SakCevirici" -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { "----- $($_.FullName)"; Get-Content $_.FullName }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-logs
+          path: |
+            install.log
+            ~/AppData/Local/SakCevirici/**
