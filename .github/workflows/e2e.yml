@@ -51,7 +51,7 @@ jobs:
       - name: Branding + dependency check
         shell: powershell
         run: |
-          $dir = 'C:\Program Files\Şak Çevirici'
+          $dir = Split-Path (Get-ItemProperty 'HKCU:\Software\SakCevirici').Path
           $bad = $false
           foreach ($f in 'SakCevirici.exe','SakCeviriciExtension.dll') {
             $vi = (Get-Item "$dir\$f").VersionInfo
