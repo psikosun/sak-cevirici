@@ -66,11 +66,12 @@ jobs:
       - name: Context menu extension (COM) check
         shell: powershell
         continue-on-error: true
+        timeout-minutes: 3
         run: |
           $clsid = '{40F12606-2CC1-4FD9-8FC9-E89B61C63EF4}'
           New-PSDrive -Name HKCR -PSProvider Registry -Root HKEY_CLASSES_ROOT | Out-Null
           Get-ItemProperty "HKCR:\CLSID\$clsid\InprocServer32" | Select-Object Assembly,Class,CodeBase | Format-List | Out-String -Width 300
-          Get-ChildItem "HKCR:\*\shellex\ContextMenuHandlers" | Select-Object PSChildName | Out-String
+          Get-ChildItem -LiteralPath "HKCR:\*\shellex\ContextMenuHandlers" | Select-Object PSChildName | Out-String
           $dir = 'C:\t'; New-Item -ItemType Directory -Force $dir | Out-Null
           Add-Type -AssemblyName System.Drawing
           $b = New-Object System.Drawing.Bitmap 50,50; $b.Save("$dir\menu.png",[System.Drawing.Imaging.ImageFormat]::Png); $b.Save("$dir\menu2.tif",[System.Drawing.Imaging.ImageFormat]::Tiff)
