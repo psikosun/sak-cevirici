@@ -292,6 +292,53 @@ namespace FileConverter.Chooser
                 (job, file) => OfficeAutomation.ConvertViaHtml(source, destination, file, job.OutputFilePath, targetExtension, state => job.Report(state, -1)));
         }
 
+        private static ConversionRoute OfficeSlidesToWord(string targetExtension)
+        {
+            Func<TargetAvailability> check = () =>
+            {
+                if (!OfficeAutomation.CanConvert(ConversionJob_Office.ApplicationName.PowerPoint))
+                {
+                    return Missing(OfficeAutomation.GetUnavailableReason(ConversionJob_Office.ApplicationName.PowerPoint));
+                }
+
+                if (targetExtension != "docx" && !OfficeAutomation.CanConvert(ConversionJob_Office.ApplicationName.Word))
+                {
+                    return Missing($"{targetExtension.ToUpperInvariant()} için Microsoft Word veya LibreOffice gerekir");
+                }
+
+                if (!ExtraTools.IsGhostscriptAvailable)
+                {
+                    return Missing("Ghostscript bileşeni eksik, yeniden kurun");
+                }
+
+                return Yes("Her slayt bir Word sayfası olarak aktarılır");
+            };
+
+            return Custom(targetExtension.ToUpperInvariant(), check, OutputBeside(targetExtension), (job, file) =>
+            {
+                string work = ExtraTools.NewTempFolder();
+                try
+                {
+                    string pdf = Path.Combine(work, "sunum.pdf");
+                    job.Report("Sunum PDF'e aktarılıyor", 0.1f);
+                    OfficeAutomation.ConvertToFormat(ConversionJob_Office.ApplicationName.PowerPoint, file, pdf, "pdf", state => job.Report(state, 0.2f));
+                    job.Report("Slaytlar görsele çevriliyor", 0.5f);
+                    string[] pngs = ExtraTools.PdfToPagePngs(pdf, Path.Combine(work, "sayfalar"));
+                    string docx = targetExtension == "docx" ? job.OutputFilePath : Path.Combine(work, "sunum.docx");
+                    ExtraTools.WriteDocxWithImages(docx, pngs);
+                    if (targetExtension != "docx")
+                    {
+                        job.Report("Word belgesine kaydediliyor", 0.85f);
+                        OfficeAutomation.ConvertToFormat(ConversionJob_Office.ApplicationName.Word, docx, job.OutputFilePath, targetExtension, state => job.Report(state, 0.9f));
+                    }
+                }
+                finally
+                {
+                    ExtraTools.TryDeleteFolder(work);
+                }
+            });
+        }
+
         /// <summary>Kaynak türe göre ilgili hedefleri (ör. Excel→Word) kendi grubunda gösterir.</summary>
         public static string DisplayGroup(ConversionTarget target, IList<string> files)
         {
@@ -466,7 +513,7 @@ namespace FileConverter.Chooser
 
                     if (In(ext, SlideExtensions))
                     {
-                        return OfficeViaHtml(PowerPoint, Word, "docx", "Slaytlar Word belgesine aktarılır");
+                        return OfficeSlidesToWord("docx");
                     }
 
                     return null;
@@ -486,7 +533,7 @@ namespace FileConverter.Chooser
 
                     if (In(ext, SlideExtensions))
                     {
-                        return OfficeViaHtml(PowerPoint, Word, target.Id, "Slaytlar Word belgesine aktarılır");
+                        return OfficeSlidesToWord(target.Id);
                     }
 
                     return null;

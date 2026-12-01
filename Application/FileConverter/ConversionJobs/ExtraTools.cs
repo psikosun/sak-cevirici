@@ -771,6 +771,185 @@ namespace FileConverter.ConversionJobs
             return System.Security.SecurityElement.Escape(builder.ToString());
         }
 
+        // ---------------------------------------------------------------- PDF sayfaları ve resimli DOCX
+
+        /// <summary>PDF'in her sayfasını 150 dpi PNG olarak verir (Ghostscript gerekir).</summary>
+        public static string[] PdfToPagePngs(string inputPdf, string outputFolder)
+        {
+            if (!IsGhostscriptAvailable)
+            {
+                throw new Exception("Ghostscript bulunamadı, Şak Çevirici'yi yeniden kurun");
+            }
+
+            Directory.CreateDirectory(outputFolder);
+            string work = NewTempFolder();
+            try
+            {
+                string tempIn = Path.Combine(work, "girdi.pdf");
+                File.Copy(inputPdf, tempIn, true);
+                string pattern = Path.Combine(work, "sayfa-%d.png");
+                string output;
+                int exitCode = Run(GhostscriptPath, $"-dSAFER -dBATCH -dNOPAUSE -dQUIET -sDEVICE=png16m -r150 -dTextAlphaBits=4 -dGraphicsAlphaBits=4 -sOutputFile=\"{pattern}\" \"{tempIn}\"", work, 30 * 60, out output);
+                List<string> produced = Directory.GetFiles(work, "sayfa-*.png").OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
+                // doğal sıra: sayfa-1, sayfa-10, sayfa-2 olmasın
+                produced = produced.OrderBy(f =>
+                {
+                    string name = Path.GetFileNameWithoutExtension(f);
+                    int number;
+                    int.TryParse(name.StartsWith("sayfa-") ? name.Substring(6) : name, out number);
+                    return number;
+                }).ToList();
+                if (exitCode != 0 || produced.Count == 0)
+                {
+                    throw new Exception("PDF sayfaları görsele çevrilemedi: " + LastLine(output));
+                }
+
+                List<string> paths = new List<string>();
+                for (int index = 0; index < produced.Count; index++)
+                {
+                    string dest = Path.Combine(outputFolder, $"sayfa-{index + 1}.png");
+                    File.Copy(produced[index], dest, true);
+                    paths.Add(dest);
+                }
+
+                return paths.ToArray();
+            }
+            finally
+            {
+                TryDeleteFolder(work);
+            }
+        }
+
+        /// <summary>Her resmi A4 sayfaya sığdırarak bir Word (DOCX) belgesi yazar. Office gerektirmez.</summary>
+        public static void WriteDocxWithImages(string outputPath, IList<string> imagePaths)
+        {
+            if (imagePaths == null || imagePaths.Count == 0)
+            {
+                throw new Exception("Belgeye konulacak görsel yok");
+            }
+
+            const long pageWidthEmu = 7772400;  // 21 cm
+            const long pageHeightEmu = 10058400; // 29.7 cm
+            const long marginEmu = 457200;       // 1.27 cm
+            long maxWidth = pageWidthEmu - (2 * marginEmu);
+            long maxHeight = pageHeightEmu - (2 * marginEmu);
+
+            StringBuilder body = new StringBuilder();
+            StringBuilder rels = new StringBuilder();
+            rels.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
+            rels.Append("<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
+
+            if (File.Exists(outputPath))
+            {
+                File.Delete(outputPath);
+            }
+
+            using (Package package = Package.Open(outputPath, FileMode.Create))
+            {
+                for (int index = 0; index < imagePaths.Count; index++)
+                {
+                    string imagePath = imagePaths[index];
+                    string ext = Path.GetExtension(imagePath).TrimStart('.').ToLowerInvariant();
+                    if (ext == "jpg")
+                    {
+                        ext = "jpeg";
+                    }
+
+                    string partName = $"/word/media/image{index + 1}.{ext}";
+                    string contentType = ext == "png" ? "image/png" : "image/jpeg";
+                    PackagePart imagePart = package.CreatePart(PackUriHelper.CreatePartUri(new Uri(partName, UriKind.Relative)), contentType, CompressionOption.Normal);
+                    using (FileStream input = File.OpenRead(imagePath))
+                    using (Stream output = imagePart.GetStream(FileMode.Create, FileAccess.Write))
+                    {
+                        input.CopyTo(output);
+                    }
+
+                    int cx, cy;
+                    ReadImageSize(imagePath, out cx, out cy);
+                    // 150 dpi PNG → EMU (1 inç = 914400 EMU)
+                    long cxEmu = Math.Max(1, (long)cx * 914400 / 150);
+                    long cyEmu = Math.Max(1, (long)cy * 914400 / 150);
+                    double scale = Math.Min(maxWidth / (double)cxEmu, maxHeight / (double)cyEmu);
+                    if (scale > 1)
+                    {
+                        scale = 1;
+                    }
+
+                    long width = Math.Max(1, (long)(cxEmu * scale));
+                    long height = Math.Max(1, (long)(cyEmu * scale));
+                    string rId = "rId" + (index + 1);
+                    rels.Append($"<Relationship Id=\"{rId}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/image{index + 1}.{ext}\"/>");
+
+                    if (index > 0)
+                    {
+                        body.Append("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>");
+                    }
+
+                    body.Append("<w:p><w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">");
+                    body.Append($"<wp:extent cx=\"{width}\" cy=\"{height}\"/><wp:docPr id=\"{index + 1}\" name=\"Resim {index + 1}\"/>");
+                    body.Append("<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic>");
+                    body.Append($"<pic:nvPicPr><pic:cNvPr id=\"{index + 1}\" name=\"Resim {index + 1}\"/><pic:cNvPicPr/></pic:nvPicPr>");
+                    body.Append($"<pic:blipFill><a:blip r:embed=\"{rId}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>");
+                    body.Append($"<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{width}\" cy=\"{height}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>");
+                    body.Append("</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>");
+                }
+
+                rels.Append("</Relationships>");
+
+                string documentXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+                    "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\">" +
+                    "<w:body>" + body +
+                    "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"720\" w:right=\"720\" w:bottom=\"720\" w:left=\"720\" w:header=\"0\" w:footer=\"0\" w:gutter=\"0\"/></w:sectPr>" +
+                    "</w:body></w:document>";
+
+                Uri documentUri = PackUriHelper.CreatePartUri(new Uri("/word/document.xml", UriKind.Relative));
+                PackagePart documentPart = package.CreatePart(documentUri, "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml", CompressionOption.Normal);
+                byte[] bytes = new UTF8Encoding(false).GetBytes(documentXml);
+                using (Stream stream = documentPart.GetStream(FileMode.Create, FileAccess.Write))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                }
+
+                Uri relUri = PackUriHelper.CreatePartUri(new Uri("/word/_rels/document.xml.rels", UriKind.Relative));
+                PackagePart relPart = package.CreatePart(relUri, "application/vnd.openxmlformats-package.relationships+xml", CompressionOption.Normal);
+                bytes = new UTF8Encoding(false).GetBytes(rels.ToString());
+                using (Stream stream = relPart.GetStream(FileMode.Create, FileAccess.Write))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                }
+
+                package.CreateRelationship(documentUri, TargetMode.Internal, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument", "rId1");
+            }
+        }
+
+        private static void ReadImageSize(string path, out int width, out int height)
+        {
+            width = 1240;
+            height = 1754;
+            try
+            {
+                using (FileStream stream = File.OpenRead(path))
+                {
+                    // PNG: IHDR at byte 16; JPEG: SOF marker.
+                    byte[] header = new byte[24];
+                    int read = stream.Read(header, 0, header.Length);
+                    if (read >= 24 && header[0] == 0x89 && header[1] == 0x50)
+                    {
+                        width = (header[16] << 24) | (header[17] << 16) | (header[18] << 8) | header[19];
+                        height = (header[20] << 24) | (header[21] << 16) | (header[22] << 8) | header[23];
+                        return;
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            // EMU cinsinden yaklaşık: 150 dpi varsayımı (piksel * 914400 / 150)
+            width = Math.Max(1, width);
+            height = Math.Max(1, height);
+        }
+
         // ---------------------------------------------------------------- ZIP
 
         public static void CreateZip(IList<string> files, string outputZip)

@@ -406,8 +406,14 @@ jobs:
           $lo['xlsx2docx'] = (Run2 'xlsx2docx' "--convert-to docx `"$xlsx`"" "$xb.docx") -and ((DocxText "$xb.docx") -like '*Ürün*')
           if ($lo['xlsx2docx']) { Write-Host "xlsx2docx text: $(DocxText "$xb.docx")" }
           $lo['xlsx2odt'] = (Run2 'xlsx2odt' "--convert-to odt `"$xlsx`"" "$xb.odt") -and (Zipped "$xb.odt")
-          $lo['pptx2docx'] = (Run2 'pptx2docx' "--convert-to docx `"$pptx`"" "$pb.docx") -and ((DocxText "$pb.docx") -like '*slayt*' -or (DocxText "$pb.docx") -like '*Şak*' -or (Zipped "$pb.docx"))
-          if (Test-Path -LiteralPath "$pb.docx") { Write-Host "pptx2docx text: $(DocxText "$pb.docx")" }
+          $lo['pptx2docx'] = (Run2 'pptx2docx' "--convert-to docx `"$pptx`"" "$pb.docx") -and (Zipped "$pb.docx")
+          if (Test-Path -LiteralPath "$pb.docx") {
+            $z = [System.IO.Compression.ZipFile]::OpenRead("$pb.docx")
+            $imgs = @($z.Entries | Where-Object { $_.FullName -like 'word/media/*' }).Count
+            $z.Dispose()
+            Write-Host "pptx2docx images: $imgs"
+            $lo['pptx2docxImages'] = ($imgs -ge 2)
+          } else { $lo['pptx2docxImages'] = $false }
           $lo['docx2xlsx'] = (Run2 'docx2xlsx' "--convert-to xlsx `"$docx`"" "$db.xlsx") -and (Zipped "$db.xlsx")
           $lo['md2odt'] = Run2 'md2odt' "--convert-to odt `"$md`"" (Join-Path $dir 'notlar ğ.odt')
           $lo['md2epub'] = Run2 'md2epub' "--convert-to epub `"$md`"" (Join-Path $dir 'notlar ğ.epub')
