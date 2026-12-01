@@ -492,9 +492,15 @@ namespace FileConverter.ConversionJobs
             }
         }
 
+        /// <summary>Yalnızca HTML özel karakterlerini kaçırır (Türkçe harfler olduğu gibi kalır).</summary>
+        public static string HtmlEscape(string text)
+        {
+            return (text ?? string.Empty).Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
+        }
+
         public static string WrapHtml(string title, string body)
         {
-            return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>" + WebUtility.HtmlEncode(title ?? string.Empty) +
+            return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>" + HtmlEscape(title ?? string.Empty) +
                    "</title><style>" + Css + "</style></head><body>" + body + "</body></html>";
         }
 
@@ -515,7 +521,7 @@ namespace FileConverter.ConversionJobs
             StringBuilder body = new StringBuilder();
             foreach (string line in (text ?? string.Empty).Replace("\r\n", "\n").Split('\n'))
             {
-                body.Append("<p class=\"l\">").Append(line.Length == 0 ? "&nbsp;" : WebUtility.HtmlEncode(line.Replace('\f', ' '))).Append("</p>\n");
+                body.Append("<p class=\"l\">").Append(line.Length == 0 ? "&nbsp;" : HtmlEscape(line.Replace('\f', ' '))).Append("</p>\n");
             }
 
             return WrapHtml(title, body.ToString());
