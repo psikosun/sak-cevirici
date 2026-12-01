@@ -1,0 +1,31 @@
+name: Build Şak Çevirici installer
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build (Release x64)
+        shell: pwsh
+        run: msbuild FileConverter.sln /restore /m /p:Configuration=Release /p:Platform=x64 /v:minimal
+
+      - name: Collect installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force cikti | Out-Null
+          Get-ChildItem -Recurse -Path Installer\bin -Filter *.msi | ForEach-Object { Copy-Item $_.FullName cikti\ }
+          Get-ChildItem cikti
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SakCevirici-setup
+          path: cikti/*.msi
+          if-no-files-found: error

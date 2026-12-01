@@ -1,0 +1,176 @@
+﻿<!-- Upgrade documentation: http://wixtoolset.org/documentation/manual/v3/howtos/updates/major_upgrade.html -->
+<!-- Şak Çevirici: File Converter (Tichau / Adrien Allard) tabanlıdır, GPL-3. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+    <Package Name="Şak Çevirici" Language="1055" Codepage="1254" Version="2.2.0" Manufacturer="Psikosun" UpgradeCode="7d90fe43-e445-44d2-89c6-35554f33eb8f" InstallerVersion="500">
+        <Icon Id="icon.ico" SourceFile="..\Resources\Icons\ApplicationIcon.ico" />
+        <Property Id="ARPPRODUCTICON" Value="icon.ico" />
+        <SetProperty Id="ARPINSTALLLOCATION" Value="[ApplicationFolder]" After="CostFinalize" />
+      
+        <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A later version of [ProductName] is already installed. Setup will now exit." />
+        
+        <Media Id="1" Cabinet="CabFile.cab" EmbedCab="yes" />
+
+        <Feature Id="Application" Title="Installer" Level="1">
+            <ComponentGroupRef Id="ProductComponents" />
+            <ComponentGroupRef Id="Languages" />
+        </Feature>
+
+        <CustomAction Id="InstallShell" ExeCommand="--register-shell-extension &quot;[INSTALLFOLDER]FileConverterExtension.dll&quot;" Execute="deferred" Return="check" Impersonate="no" FileRef="FileConverter.exe" />
+        <CustomAction Id="UninstallShell" ExeCommand="--unregister-shell-extension &quot;[INSTALLFOLDER]FileConverterExtension.dll&quot;" Execute="deferred" Return="check" Impersonate="no" FileRef="FileConverter.exe" />
+        <CustomAction Id="PostInstallInit" ExeCommand="--post-install-init" Execute="immediate" FileRef="FileConverter.exe" />
+
+        <UI>
+            <ProgressText Action="InstallFiles" Template="File: [1],  Directory: [9],  Size: [6]" Message="Copying new files" />
+            <ProgressText Action="InstallShell" Message="Register shell extension to Windows Explorer" />
+            <ProgressText Action="UninstallShell" Message="Unregister shell extension from Windows Explorer" />
+            <ProgressText Action="PostInstallInit" Message="Initialize conversion presets" />
+        </UI>
+
+        <PropertyRef Id="WIX_IS_NETFRAMEWORK_48_OR_LATER_INSTALLED" />
+        <Launch Condition="Installed OR WIX_IS_NETFRAMEWORK_48_OR_LATER_INSTALLED" Message="This application requires .NET Framework 4.8. Please install the .NET Framework then run this installer again." />
+
+        <InstallExecuteSequence>
+            <Custom Action="UninstallShell" Before="RemoveRegistryValues" Condition="(NOT UPGRADINGPRODUCTCODE) AND (REMOVE~=&quot;ALL&quot;)" />
+            <Custom Action="InstallShell" After="WriteRegistryValues" Condition="NOT Installed" />
+            <Custom Action="PostInstallInit" After="InstallFinalize" Condition="NOT Installed" />
+        </InstallExecuteSequence>
+        
+        <ui:WixUI Id="WixUI_InstallDir" />
+        <Property Id="MSIUSEREALADMINDETECTION" Value="1" />
+        <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+        <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" Secure="yes" /> <!-- This avoid an issue where the installer detect the utilization of the extension dll in explorer and then, ask to the user to restart these applications. The restart fails. -->
+      
+        <WixVariable Id="WixUILicenseRtf" Value="License.rtf" /> 
+        <WixVariable Id="WixUIBannerBmp" Value="..\Resources\Installer\Banner.bmp" />
+        <WixVariable Id="WixUIDialogBmp" Value="..\Resources\Installer\UI.bmp" /> 
+        <WixVariable Id="WixUIExclamationIco" Value="..\Resources\Installer\ErrorIcon.ico" />
+        <WixVariable Id="WixUIInfoIco" Value="..\Resources\Installer\WarningIcon.ico" />
+        <!--<WixVariable Id="WixUINewIco" Value="Icon16x16.ico" />
+        <WixVariable Id="WixUIUpIco" Value="Icon16x16.ico" />-->
+    </Package>
+
+    <Fragment>
+        <StandardDirectory Id="ProgramFiles64Folder">
+            <Directory Id="INSTALLFOLDER" Name="!(bind.Property.ProductName)" />
+        </StandardDirectory>
+        <StandardDirectory Id="ProgramMenuFolder">
+            <Directory Id="ApplicationStartMenuShortcut" Name="Şak Çevirici" />
+        </StandardDirectory>
+    </Fragment>
+
+    <Fragment>
+        <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
+            <!-- Application -->
+            <Component Guid="{AB987261-E521-409D-8C7C-C7007C0CF7D4}">
+                <File Id="FileConverter.exe" Source="$(var.FileConverter.TargetPath)" KeyPath="yes" Checksum="yes">
+                    <Shortcut Id="ApplicationStartMenuShortcut" Directory="ApplicationStartMenuShortcut" Advertise="yes" WorkingDirectory="INSTALLFOLDER" Name="Şak Çevirici" Description="Her şeyi 2 tıkla dönüştür ve sıkıştır!" Icon="Icon.exe">
+                        <Icon Id="Icon.exe" SourceFile="$(var.FileConverter.TargetPath)" />
+                    </Shortcut>
+                    <Shortcut Id="ApplicationSettingsStartMenuShortcut" Directory="ApplicationStartMenuShortcut" Advertise="yes" WorkingDirectory="INSTALLFOLDER" Name="Şak Çevirici Ayarları" Description="Dönüştürme ve sıkıştırma ön ayarlarını yapılandır" Arguments="--settings" Icon="SettingsIcon.exe">
+                        <Icon Id="SettingsIcon.exe" SourceFile="$(var.FileConverter.TargetPath)" />
+                    </Shortcut>
+                </File>
+                <RemoveFolder Id="RemoveStartMenuDir" Directory="ApplicationStartMenuShortcut" On="uninstall" />
+            </Component>
+            <Component Guid="{B799EFD7-7036-4FDC-AE96-23EFC3333895}">
+                <File Id="FileConverter.exe.config" Source="$(var.FileConverter.TargetDir)FileConverter.exe.config" KeyPath="yes" Checksum="yes" />
+            </Component>
+            
+            <!-- Extension -->
+            <Component Guid="{3C2C0E54-FC2B-457F-B81C-F2314739E76D}">
+                <File Id="FileConverterExtension.dll" Source="$(var.FileConverterExtension.TargetDir)FileConverterExtension.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{C43268F1-06FC-4BD0-AC54-249EADB57BEC}">
+                <File Id="SharpShell.dll" Source="$(var.FileConverterExtension.TargetDir)SharpShell.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            
+            <!-- Third parties -->
+            <Component Guid="{FDC68009-687D-4633-B2B2-C92AF14ECF4A}">
+                <File Id="CommunityToolkit.Mvvm.dll" Source="$(var.FileConverter.TargetDir)CommunityToolkit.Mvvm.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{5BCA8B7E-69E9-4E6A-865C-251EDB8E49C5}">
+                <File Id="Microsoft.Bcl.AsyncInterfaces.dll" Source="$(var.FileConverter.TargetDir)Microsoft.Bcl.AsyncInterfaces.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{C9C024F5-A7A5-4321-8C32-774B78C53AF5}">
+                <File Id="Microsoft.Extensions.DependencyInjection.Abstractions.dll" Source="$(var.FileConverter.TargetDir)Microsoft.Extensions.DependencyInjection.Abstractions.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{1F876965-588F-43CB-94F5-F21E7250FD47}">
+                <File Id="Microsoft.Extensions.DependencyInjection.dll" Source="$(var.FileConverter.TargetDir)Microsoft.Extensions.DependencyInjection.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{1A468EA8-8607-429B-BA07-0F96EDA80B18}">
+                <File Id="Microsoft.Xaml.Behaviors.dll" Source="$(var.FileConverter.TargetDir)Microsoft.Xaml.Behaviors.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{85F7D24B-D479-4F9C-9C99-B12BA9778FEF}">
+                <File Id="System.Buffers.dll" Source="$(var.FileConverter.TargetDir)System.Buffers.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{0424E08C-AA17-4B62-B92E-D7A38B000F6E}">
+                <File Id="System.ComponentModel.Annotations.dll" Source="$(var.FileConverter.TargetDir)System.ComponentModel.Annotations.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{0736AA60-AA0F-40A8-89B4-36AEFFF5D4F6}">
+                <File Id="System.Memory.dll" Source="$(var.FileConverter.TargetDir)System.Memory.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{0F21DDBB-EB35-4191-B6E7-5E39137A8B27}">
+                <File Id="System.Numerics.Vectors.dll" Source="$(var.FileConverter.TargetDir)System.Numerics.Vectors.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{76E54B7B-9DCF-414B-840E-9C6F8ECF3BC3}">
+                <File Id="System.Runtime.CompilerServices.Unsafe.dll" Source="$(var.FileConverter.TargetDir)System.Runtime.CompilerServices.Unsafe.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{F9A6F7C1-5755-4CDE-A562-74D9232CEEC0}">
+                <File Id="System.Threading.Tasks.Extensions.dll" Source="$(var.FileConverter.TargetDir)System.Threading.Tasks.Extensions.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+
+            <Component Guid="{3B48AAC9-D30C-426E-AEDF-4CA943ABBEF6}">
+              <File Id="Magick.Native.dll" Source="$(var.FileConverter.TargetDir)Magick.Native-Q16-x64.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{AEFECC07-B5F3-4E5C-BF1C-7545905C244B}">
+              <File Id="Magick.NET.Core.dll" Source="$(var.FileConverter.TargetDir)Magick.NET.Core.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{E50C8F6B-4AD8-435F-B70C-844A2ADA6E6D}">
+              <File Id="Magick.NET.dll" Source="$(var.FileConverter.TargetDir)Magick.NET-Q16-AnyCPU.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+          
+            <Component Guid="{29A93E52-A5FB-4F5B-AA56-61F288175FF7}">
+                <File Id="ffmpeg.exe" Source="$(var.FileConverter.TargetDir)ffmpeg.exe" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{76A8F981-0F14-436C-9756-8E0727598C3D}">
+                <File Id="gsdll64.dll" Source="$(var.FileConverter.TargetDir)gsdll64.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{3DF830F5-ADF7-4787-B245-304DBA8793A0}">
+                <File Id="gswin64c.exe" Source="$(var.FileConverter.TargetDir)gswin64c.exe" KeyPath="yes" Checksum="yes" />
+            </Component>
+            <Component Guid="{5A8CABAB-5E7A-466B-8E5B-D710146292C4}">
+                <File Id="Markdown.Xaml.dll" KeyPath="yes" Source="$(var.FileConverter.TargetDir)Markdown.Xaml.dll" Checksum="yes" />
+            </Component>
+            <Component Guid="{02406E43-F44D-4808-AD27-FCF9B4F91E8C}">
+                <File Id="Ripper.dll" KeyPath="yes" Source="$(var.FileConverter.TargetDir)Ripper.dll" Checksum="yes" />
+            </Component>
+            <Component Guid="{64F45C29-5A14-4190-A048-A92AC8328070}">
+                <File Id="yeti.mmedia.dll" KeyPath="yes" Source="$(var.FileConverter.TargetDir)yeti.mmedia.dll" Checksum="yes" />
+            </Component>
+            <Component Guid="{CD575D37-EDE3-4B07-9689-00EBEDE88414}">
+                <File Id="WpfAnimatedGif.dll" KeyPath="yes" Source="$(var.FileConverter.TargetDir)WpfAnimatedGif.dll" Checksum="yes" />
+            </Component>
+            
+            <!-- Configuration and documentation -->
+            <Component Guid="{5136F309-C6D1-420C-A97B-57134E4E14CB}">
+                <File Id="Settings.default.xml" Source="$(var.FileConverter.ProjectDir)\Settings.default.xml" KeyPath="yes" />
+            </Component>
+            <Component Guid="{A656779D-175C-4433-9425-9A34AD890036}">
+                <File Id="README.md" Source="..\README.md" KeyPath="yes" />
+            </Component>
+            <Component Guid="{F3B321AF-B17C-4807-8DC2-BD3020EC2995}">
+                <File Id="CHANGELOG.md" Source="..\CHANGELOG.md" KeyPath="yes" />
+            </Component>
+            <Component Guid="{3B9296B9-C6C9-45DC-9295-FC2ECE9EA93C}">
+                <File Id="LICENSE.md" Source="..\LICENSE.md" KeyPath="yes" />
+            </Component>
+
+            <!-- Registry entries -->
+            <Component Id="RegistryEntries" Guid="{CF9730FB-DD91-4C65-BE52-8933053F981C}">
+                <RegistryKey Root="HKCU" Key="Software\SakCevirici" ForceDeleteOnUninstall="yes">
+                    <RegistryValue Name="Path" Type="string" Value="[INSTALLFOLDER]FileConverter.exe" />
+                </RegistryKey>
+            </Component>
+        </ComponentGroup>
+    </Fragment>
+</Wix>
