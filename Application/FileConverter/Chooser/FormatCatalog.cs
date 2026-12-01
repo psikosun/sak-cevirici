@@ -55,11 +55,15 @@ namespace FileConverter.Chooser
 
     public class TargetAvailability
     {
-        public TargetAvailability(bool available, string reason)
+        public TargetAvailability(bool available, string reason, bool relevant = false)
         {
             this.Available = available;
             this.Reason = reason;
+            this.Relevant = available || relevant;
         }
+
+        /// <summary>Kırmızı olsa da bu dosya türü için anlamlı (ör. gereken program kurulu değil, dosya zaten bu biçimde).</summary>
+        public bool Relevant { get; }
 
         public bool Available { get; }
 
@@ -199,6 +203,8 @@ namespace FileConverter.Chooser
 
         private static TargetAvailability No(string reason) => new TargetAvailability(false, reason);
 
+        private static TargetAvailability Missing(string reason) => new TargetAvailability(false, reason, true);
+
         // ------------------------------------------------------------------ çıktı yolları
 
         private static Func<string, string[]> OutputBeside(string extension, string suffix = "")
@@ -243,12 +249,12 @@ namespace FileConverter.Chooser
                 {
                     return OfficeAutomation.IsLibreOfficeAvailable
                         ? Yes("LibreOffice ile")
-                        : No($"{targetExtension.ToUpperInvariant()} için LibreOffice gerekir");
+                        : Missing($"{targetExtension.ToUpperInvariant()} için LibreOffice gerekir");
                 }
 
                 return OfficeAutomation.CanConvert(application)
                     ? Yes(OfficeAutomation.IsMicrosoftOfficeAvailable(application) ? OfficeAutomation.GetDisplayName(application) + " ile" : "LibreOffice ile")
-                    : No(OfficeAutomation.GetUnavailableReason(application));
+                    : Missing(OfficeAutomation.GetUnavailableReason(application));
             };
 
             return Custom(targetExtension.ToUpperInvariant(), check, OutputBeside(targetExtension), (job, file) =>
@@ -295,7 +301,7 @@ namespace FileConverter.Chooser
                     return Yes("Word/LibreOffice ile");
                 }
 
-                return No("Microsoft Edge bulunamadı");
+                return Missing("Microsoft Edge bulunamadı");
             };
 
             return Custom("PDF", check, OutputBeside("pdf"), (job, file) =>
@@ -364,9 +370,9 @@ namespace FileConverter.Chooser
             return Custom(label, check, OutputBeside("pdf", suffix), (job, file) => run(file, job.OutputFilePath));
         }
 
-        private static TargetAvailability QpdfCheck() => ExtraTools.IsQpdfAvailable ? Yes() : No("qpdf bileşeni eksik, yeniden kurun");
+        private static TargetAvailability QpdfCheck() => ExtraTools.IsQpdfAvailable ? Yes() : Missing("qpdf bileşeni eksik, yeniden kurun");
 
-        private static TargetAvailability GsCheck() => ExtraTools.IsGhostscriptAvailable ? Yes() : No("Ghostscript bileşeni eksik, yeniden kurun");
+        private static TargetAvailability GsCheck() => ExtraTools.IsGhostscriptAvailable ? Yes() : Missing("Ghostscript bileşeni eksik, yeniden kurun");
 
         /// <summary>PDF'ten sayfa seç için kullanıcının girdiği aralık.</summary>
         public static string PageRange { get; set; }
@@ -592,7 +598,7 @@ namespace FileConverter.Chooser
 
             if (extensions.All(e => target.SameExtensions.Contains(e)))
             {
-                return No($"Dosya zaten {target.Label}");
+                return Missing($"Dosya zaten {ShortLabel(target)}");
             }
 
             TargetAvailability first = null;
@@ -647,7 +653,7 @@ namespace FileConverter.Chooser
 
                 if (!OfficeAutomation.CanConvert(office))
                 {
-                    return No(OfficeAutomation.GetUnavailableReason(office));
+                    return Missing(OfficeAutomation.GetUnavailableReason(office));
                 }
 
                 return Yes(target.OutputType == OutputType.Pdf ? null : "Her sayfa ayrı görsel");
@@ -672,7 +678,7 @@ namespace FileConverter.Chooser
             if (target.Label.EndsWith(")") && paren >= 0)
             {
                 string inner = target.Label.Substring(paren + 1, target.Label.Length - paren - 2);
-                return inner.Length <= 5 ? inner : target.Label.Substring(0, paren).Trim();
+                return inner.Length <= 5 && inner.All(c => char.IsUpper(c) || char.IsDigit(c)) ? inner : target.Label.Substring(0, paren).Trim();
             }
 
             return target.Label;

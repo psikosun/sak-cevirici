@@ -218,7 +218,7 @@ namespace FileConverter.Chooser
                     .Where(t => t.Group == group)
                     .Select(t => Tuple.Create(t, FormatCatalog.Evaluate(t, this.files)))
                     .ToList();
-                bool anyAvailable = items.Any(item => item.Item2.Available);
+                bool anyAvailable = items.Any(item => item.Item2.Relevant);
 
                 // Dosya seçiliyken hiç uygun hedefi olmayan gruplar alttaki kapalı bölüme taşınır.
                 StackPanel host = anyAvailable || this.files.Count == 0 ? this.groupsPanel : otherGroups;
