@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Settings xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" SerializationVersion="4">
+<Settings xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" SerializationVersion="5">
     <MaximumNumberOfSimultaneousConversions>2</MaximumNumberOfSimultaneousConversions>
-    <ConversionPreset Name="To Mkv" OutputType="Mkv" IsDefaultSettings="true">
+    <ConversionPreset Name="MKV'ye çevir" OutputType="Mkv" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -30,7 +30,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Mp4" OutputType="Mp4" IsDefaultSettings="true">
+    <ConversionPreset Name="MP4'e çevir" OutputType="Mp4" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
@@ -59,7 +59,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Mp4 (low quality)" OutputType="Mp4" IsDefaultSettings="true">
+    <ConversionPreset Name="MP4'e çevir (düşük kalite)" OutputType="Mp4" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
@@ -88,7 +88,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Webm" OutputType="Webm" IsDefaultSettings="true">
+    <ConversionPreset Name="WEBM'e çevir" OutputType="Webm" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
@@ -116,7 +116,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Ogv" OutputType="Ogv" IsDefaultSettings="true">
+    <ConversionPreset Name="OGV'ye çevir" OutputType="Ogv" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
@@ -144,7 +144,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Avi" OutputType="Avi" IsDefaultSettings="true">
+    <ConversionPreset Name="AVI'ye çevir" OutputType="Avi" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
@@ -172,7 +172,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Gif" OutputType="Gif" IsDefaultSettings="true">
+    <ConversionPreset Name="GIF'e çevir" OutputType="Gif" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
@@ -217,7 +217,7 @@
         <Settings Key="VideoFramesPerSecond" Value="15" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Gif (low quality)" OutputType="Gif" IsDefaultSettings="true">
+    <ConversionPreset Name="GIF'e çevir (düşük kalite)" OutputType="Gif" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
@@ -262,7 +262,7 @@
         <Settings Key="VideoFramesPerSecond" Value="10" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Ogg" OutputType="Ogg" IsDefaultSettings="true">
+    <ConversionPreset Name="OGG'ye çevir" OutputType="Ogg" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
         <InputTypes>avi</InputTypes>
@@ -298,7 +298,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Flac" OutputType="Flac" IsDefaultSettings="true">
+    <ConversionPreset Name="FLAC'a çevir" OutputType="Flac" IsDefaultSettings="true">
         <InputTypes>wav</InputTypes>
         <InputTypes>ape</InputTypes>
         <InputTypes>wma</InputTypes>
@@ -310,7 +310,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Wav" OutputType="Wav" IsDefaultSettings="true">
+    <ConversionPreset Name="WAV'a çevir" OutputType="Wav" IsDefaultSettings="true">
         <InputTypes>aac</InputTypes>
         <InputTypes>aiff</InputTypes>
         <InputTypes>ape</InputTypes>
@@ -346,7 +346,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Mp3" OutputType="Mp3" IsDefaultSettings="true">
+    <ConversionPreset Name="MP3'e çevir" OutputType="Mp3" IsDefaultSettings="true">
         <InputTypes>aac</InputTypes>
         <InputTypes>aiff</InputTypes>
         <InputTypes>ape</InputTypes>
@@ -383,7 +383,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Aac" OutputType="Aac" IsDefaultSettings="true">
+    <ConversionPreset Name="AAC'ye çevir" OutputType="Aac" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
         <InputTypes>avi</InputTypes>
@@ -419,7 +419,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Extract DVD to Mp4" OutputType="Mp4" IsDefaultSettings="true">
+    <ConversionPreset Name="DVD'den MP4'e aktar" OutputType="Mp4" IsDefaultSettings="true">
         <InputTypes>vob</InputTypes>
         <InputPostConversionAction>None</InputPostConversionAction>
         <Settings Key="EnableAudio" Value="True" />
@@ -432,7 +432,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p:v)DVD Extraction\(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Extract DVD to Mkv" OutputType="Mkv" IsDefaultSettings="true">
+    <ConversionPreset Name="DVD'den MKV'ye aktar" OutputType="Mkv" IsDefaultSettings="true">
         <InputTypes>vob</InputTypes>
         <InputPostConversionAction>None</InputPostConversionAction>
         <Settings Key="EnableAudio" Value="True" />
@@ -445,7 +445,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p:v)DVD Extraction\(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Extract DVD to Flac" OutputType="Flac" IsDefaultSettings="true">
+    <ConversionPreset Name="DVD'den FLAC'a aktar" OutputType="Flac" IsDefaultSettings="true">
         <InputTypes>vob</InputTypes>
         <InputPostConversionAction>None</InputPostConversionAction>
         <Settings Key="AudioChannelCount" Value="0" />
@@ -453,7 +453,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p:m)DVD Extraction\(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Extract DVD to Ogg" OutputType="Ogg" IsDefaultSettings="true">
+    <ConversionPreset Name="DVD'den OGG'ye aktar" OutputType="Ogg" IsDefaultSettings="true">
         <InputTypes>vob</InputTypes>
         <InputPostConversionAction>None</InputPostConversionAction>
         <Settings Key="AudioBitrate" Value="192" />
@@ -462,7 +462,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p:m)DVD Extraction\(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Extract DVD to Mp3" OutputType="Mp3" IsDefaultSettings="true">
+    <ConversionPreset Name="DVD'den MP3'e aktar" OutputType="Mp3" IsDefaultSettings="true">
         <InputTypes>vob</InputTypes>
         <InputPostConversionAction>None</InputPostConversionAction>
         <Settings Key="AudioEncodingMode" Value="Mp3VBR" />
@@ -472,7 +472,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p:m)DVD Extraction\(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Extract CDA to Flac" OutputType="Flac" IsDefaultSettings="true">
+    <ConversionPreset Name="CD'den FLAC'a aktar" OutputType="Flac" IsDefaultSettings="true">
         <InputTypes>cda</InputTypes>
         <InputPostConversionAction>None</InputPostConversionAction>
         <Settings Key="AudioChannelCount" Value="0" />
@@ -480,7 +480,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p:m)CDA Extraction\(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Extract CDA to Ogg" OutputType="Ogg" IsDefaultSettings="true">
+    <ConversionPreset Name="CD'den OGG'ye aktar" OutputType="Ogg" IsDefaultSettings="true">
         <InputTypes>cda</InputTypes>
         <InputPostConversionAction>None</InputPostConversionAction>
         <Settings Key="AudioBitrate" Value="192" />
@@ -489,7 +489,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p:m)CDA Extraction\(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Extract CDA to Mp3" OutputType="Mp3" IsDefaultSettings="true">
+    <ConversionPreset Name="CD'den MP3'e aktar" OutputType="Mp3" IsDefaultSettings="true">
         <InputTypes>cda</InputTypes>
         <InputPostConversionAction>None</InputPostConversionAction>
         <Settings Key="AudioEncodingMode" Value="Mp3VBR" />
@@ -499,7 +499,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p:m)CDA Extraction\(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Png" OutputType="Png" IsDefaultSettings="true">
+    <ConversionPreset Name="PNG'ye çevir" OutputType="Png" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>avif</InputTypes>
@@ -529,7 +529,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Png (paged)" OutputType="Png" IsDefaultSettings="true">
+    <ConversionPreset Name="PNG'ye çevir (sayfa sayfa)" OutputType="Png" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>doc</InputTypes>
         <InputTypes>docx</InputTypes>
@@ -548,7 +548,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f) (n:i) of (n:c)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Webp" OutputType="Webp" IsDefaultSettings="true">
+    <ConversionPreset Name="WEBP'ye çevir" OutputType="Webp" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>avif</InputTypes>
@@ -579,7 +579,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Avif" OutputType="Avif" IsDefaultSettings="true">
+    <ConversionPreset Name="AVIF'e çevir" OutputType="Avif" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>avif</InputTypes>
@@ -610,7 +610,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Jpg" OutputType="Jpg" IsDefaultSettings="true">
+    <ConversionPreset Name="JPG'ye çevir" OutputType="Jpg" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>avif</InputTypes>
@@ -641,7 +641,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Ico" OutputType="Ico" IsDefaultSettings="true">
+    <ConversionPreset Name="ICO'ya çevir" OutputType="Ico" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
@@ -666,7 +666,7 @@
         <InputPostConversionAction>None</InputPostConversionAction>
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="To Pdf" OutputType="Pdf" IsDefaultSettings="true">
+    <ConversionPreset Name="PDF'e çevir" OutputType="Pdf" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>doc</InputTypes>
         <InputTypes>docx</InputTypes>
@@ -700,7 +700,100 @@
         <InputPostConversionAction>None</InputPostConversionAction>
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 75%/To Mkv" OutputType="Mkv" IsDefaultSettings="true">
+    <ConversionPreset Name="Yeniden boyutlandır/%50 küçült (JPG)" OutputType="Jpg" IsDefaultSettings="true">
+        <InputTypes>xcf</InputTypes>
+        <InputTypes>arw</InputTypes>
+        <InputTypes>avif</InputTypes>
+        <InputTypes>bmp</InputTypes>
+        <InputTypes>cr2</InputTypes>
+        <InputTypes>dds</InputTypes>
+        <InputTypes>dng</InputTypes>
+        <InputTypes>exr</InputTypes>
+        <InputTypes>heic</InputTypes>
+        <InputTypes>ico</InputTypes>
+        <InputTypes>jfif</InputTypes>
+        <InputTypes>jpg</InputTypes>
+        <InputTypes>jpeg</InputTypes>
+        <InputTypes>nef</InputTypes>
+        <InputTypes>png</InputTypes>
+        <InputTypes>psd</InputTypes>
+        <InputTypes>raf</InputTypes>
+        <InputTypes>svg</InputTypes>
+        <InputTypes>tga</InputTypes>
+        <InputTypes>tif</InputTypes>
+        <InputTypes>tiff</InputTypes>
+        <InputTypes>webp</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <Settings Key="ImageQuality" Value="85" />
+        <Settings Key="ImageScale" Value="0.5" />
+        <Settings Key="ImageRotation" Value="0" />
+        <Settings Key="ImageClampSizePowerOf2" Value="False" />
+        <Settings Key="ImageMaximumSize" Value="0" />
+        <OutputFileNameTemplate>(p)(f)-%50</OutputFileNameTemplate>
+    </ConversionPreset>
+    <ConversionPreset Name="Yeniden boyutlandır/En fazla 1920px (JPG)" OutputType="Jpg" IsDefaultSettings="true">
+        <InputTypes>xcf</InputTypes>
+        <InputTypes>arw</InputTypes>
+        <InputTypes>avif</InputTypes>
+        <InputTypes>bmp</InputTypes>
+        <InputTypes>cr2</InputTypes>
+        <InputTypes>dds</InputTypes>
+        <InputTypes>dng</InputTypes>
+        <InputTypes>exr</InputTypes>
+        <InputTypes>heic</InputTypes>
+        <InputTypes>ico</InputTypes>
+        <InputTypes>jfif</InputTypes>
+        <InputTypes>jpg</InputTypes>
+        <InputTypes>jpeg</InputTypes>
+        <InputTypes>nef</InputTypes>
+        <InputTypes>png</InputTypes>
+        <InputTypes>psd</InputTypes>
+        <InputTypes>raf</InputTypes>
+        <InputTypes>svg</InputTypes>
+        <InputTypes>tga</InputTypes>
+        <InputTypes>tif</InputTypes>
+        <InputTypes>tiff</InputTypes>
+        <InputTypes>webp</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <Settings Key="ImageQuality" Value="85" />
+        <Settings Key="ImageScale" Value="1" />
+        <Settings Key="ImageRotation" Value="0" />
+        <Settings Key="ImageClampSizePowerOf2" Value="False" />
+        <Settings Key="ImageMaximumSize" Value="1920" />
+        <OutputFileNameTemplate>(p)(f)-1920px</OutputFileNameTemplate>
+    </ConversionPreset>
+    <ConversionPreset Name="Yeniden boyutlandır/En fazla 1280px (JPG)" OutputType="Jpg" IsDefaultSettings="true">
+        <InputTypes>xcf</InputTypes>
+        <InputTypes>arw</InputTypes>
+        <InputTypes>avif</InputTypes>
+        <InputTypes>bmp</InputTypes>
+        <InputTypes>cr2</InputTypes>
+        <InputTypes>dds</InputTypes>
+        <InputTypes>dng</InputTypes>
+        <InputTypes>exr</InputTypes>
+        <InputTypes>heic</InputTypes>
+        <InputTypes>ico</InputTypes>
+        <InputTypes>jfif</InputTypes>
+        <InputTypes>jpg</InputTypes>
+        <InputTypes>jpeg</InputTypes>
+        <InputTypes>nef</InputTypes>
+        <InputTypes>png</InputTypes>
+        <InputTypes>psd</InputTypes>
+        <InputTypes>raf</InputTypes>
+        <InputTypes>svg</InputTypes>
+        <InputTypes>tga</InputTypes>
+        <InputTypes>tif</InputTypes>
+        <InputTypes>tiff</InputTypes>
+        <InputTypes>webp</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <Settings Key="ImageQuality" Value="85" />
+        <Settings Key="ImageScale" Value="1" />
+        <Settings Key="ImageRotation" Value="0" />
+        <Settings Key="ImageClampSizePowerOf2" Value="False" />
+        <Settings Key="ImageMaximumSize" Value="1280" />
+        <OutputFileNameTemplate>(p)(f)-1280px</OutputFileNameTemplate>
+    </ConversionPreset>
+    <ConversionPreset Name="%75 küçült/MKV'ye çevir" OutputType="Mkv" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
@@ -729,7 +822,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 75%/To Mp4" OutputType="Mp4" IsDefaultSettings="true">
+    <ConversionPreset Name="%75 küçült/MP4'e çevir" OutputType="Mp4" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
@@ -758,7 +851,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 75%/To Webm" OutputType="Webm" IsDefaultSettings="true">
+    <ConversionPreset Name="%75 küçült/WEBM'e çevir" OutputType="Webm" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
@@ -786,7 +879,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 75%/To Ogv" OutputType="Ogv" IsDefaultSettings="true">
+    <ConversionPreset Name="%75 küçült/OGV'ye çevir" OutputType="Ogv" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
@@ -814,7 +907,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 75%/To Avi" OutputType="Avi" IsDefaultSettings="true">
+    <ConversionPreset Name="%75 küçült/AVI'ye çevir" OutputType="Avi" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
@@ -842,7 +935,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 75%/To Png" OutputType="Png" IsDefaultSettings="true">
+    <ConversionPreset Name="%75 küçült/PNG'ye çevir" OutputType="Png" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
@@ -871,7 +964,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)-small</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 75%/To Webp" OutputType="Webp" IsDefaultSettings="true">
+    <ConversionPreset Name="%75 küçült/WEBP'ye çevir" OutputType="Webp" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
@@ -901,7 +994,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 75%/To Jpg" OutputType="Jpg" IsDefaultSettings="true">
+    <ConversionPreset Name="%75 küçült/JPG'ye çevir" OutputType="Jpg" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
@@ -931,7 +1024,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 25%/To Mkv" OutputType="Mkv" IsDefaultSettings="true">
+    <ConversionPreset Name="%25 küçült/MKV'ye çevir" OutputType="Mkv" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -960,7 +1053,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 25%/To Mp4" OutputType="Mp4" IsDefaultSettings="true">
+    <ConversionPreset Name="%25 küçült/MP4'e çevir" OutputType="Mp4" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
@@ -989,7 +1082,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 25%/To Webm" OutputType="Webm" IsDefaultSettings="true">
+    <ConversionPreset Name="%25 küçült/WEBM'e çevir" OutputType="Webm" IsDefaultSettings="true">
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
         <InputTypes>flv</InputTypes>
@@ -1017,7 +1110,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 25%/To Ogv" OutputType="Ogv" IsDefaultSettings="true">
+    <ConversionPreset Name="%25 küçült/OGV'ye çevir" OutputType="Ogv" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1045,7 +1138,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 25%/To Avi" OutputType="Avi" IsDefaultSettings="true">
+    <ConversionPreset Name="%25 küçült/AVI'ye çevir" OutputType="Avi" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1073,7 +1166,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 25%/To Png" OutputType="Png" IsDefaultSettings="true">
+    <ConversionPreset Name="%25 küçült/PNG'ye çevir" OutputType="Png" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
@@ -1102,7 +1195,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)-small</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 25%/To Webp" OutputType="Webp" IsDefaultSettings="true">
+    <ConversionPreset Name="%25 küçült/WEBP'ye çevir" OutputType="Webp" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
@@ -1132,7 +1225,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 25%/To Jpg" OutputType="Jpg" IsDefaultSettings="true">
+    <ConversionPreset Name="%25 küçült/JPG'ye çevir" OutputType="Jpg" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
@@ -1162,7 +1255,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 720p/To Mkv" OutputType="Mkv" IsDefaultSettings="true">
+    <ConversionPreset Name="720p'ye küçült/MKV'ye çevir" OutputType="Mkv" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1191,7 +1284,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-c:v libx264 -preset medium -crf 21 -c:a aac -qscale:a 1.3 -vf &quot;scale=1280:720,format=yuv420p&quot;" />
         <OutputFileNameTemplate>(p)(f) (720p)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 720p/To Mp4" OutputType="Mp4" IsDefaultSettings="true">
+    <ConversionPreset Name="720p'ye küçült/MP4'e çevir" OutputType="Mp4" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1220,7 +1313,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-c:v libx264 -preset medium -crf 21 -c:a aac -qscale:a 1.3 -vf &quot;scale=1280:720,format=yuv420p&quot;" />
         <OutputFileNameTemplate>(p)(f) (720p)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 720p/To Webm" OutputType="Webm" IsDefaultSettings="true">
+    <ConversionPreset Name="720p'ye küçült/WEBM'e çevir" OutputType="Webm" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1248,7 +1341,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-c:v libvpx-vp9 -crf 23 -b:v 0 -c:a libvorbis -qscale:a 5 -vf &quot;scale=1280:720,format=yuv420p&quot;" />
         <OutputFileNameTemplate>(p)(f) (720p)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 720p/To Ogv" OutputType="Ogv" IsDefaultSettings="true">
+    <ConversionPreset Name="720p'ye küçült/OGV'ye çevir" OutputType="Ogv" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1276,7 +1369,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-codec:v libtheora -qscale:v 8 -codec:a libvorbis -qscale:a 5 -vf &quot;scale=1280:720,format=yuv420p&quot;" />
         <OutputFileNameTemplate>(p)(f) (720p)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 720p/To Avi" OutputType="Avi" IsDefaultSettings="true">
+    <ConversionPreset Name="720p'ye küçült/AVI'ye çevir" OutputType="Avi" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1304,7 +1397,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-c:v mpeg4 -vtag xvid -qscale:v 4 -c:a libmp3lame -qscale:a 2  -id3v2_version 3 -write_id3v1 1 -vf &quot;scale=1280:720,format=yuv420p&quot;" />
         <OutputFileNameTemplate>(p)(f) (720p)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 1080p/To Mkv" OutputType="Mkv" IsDefaultSettings="true">
+    <ConversionPreset Name="1080p'ye küçült/MKV'ye çevir" OutputType="Mkv" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1333,7 +1426,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-c:v libx264 -preset medium -crf 21 -c:a aac -qscale:a 1.3 -vf &quot;scale=1920:1080,format=yuv420p&quot;" />
         <OutputFileNameTemplate>(p)(f) (1080p)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 1080p/To Mp4" OutputType="Mp4" IsDefaultSettings="true">
+    <ConversionPreset Name="1080p'ye küçült/MP4'e çevir" OutputType="Mp4" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1362,7 +1455,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-c:v libx264 -preset medium -crf 21 -c:a aac -qscale:a 1.3 -vf &quot;scale=1920:1080,format=yuv420p&quot;" />
         <OutputFileNameTemplate>(p)(f) (1080p)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 1080p/To Webm" OutputType="Webm" IsDefaultSettings="true">
+    <ConversionPreset Name="1080p'ye küçült/WEBM'e çevir" OutputType="Webm" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1390,7 +1483,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-c:v libvpx-vp9 -crf 23 -b:v 0 -c:a libvorbis -qscale:a 5 -vf &quot;scale=1920:1080,format=yuv420p&quot;" />
         <OutputFileNameTemplate>(p)(f) (1080p)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 1080p/To Ogv" OutputType="Ogv" IsDefaultSettings="true">
+    <ConversionPreset Name="1080p'ye küçült/OGV'ye çevir" OutputType="Ogv" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1418,7 +1511,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-codec:v libtheora -qscale:v 8 -codec:a libvorbis -qscale:a 5 -vf &quot;scale=1920:1080,format=yuv420p&quot;" />
         <OutputFileNameTemplate>(p)(f) (1080p)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Scale 1080p/To Avi" OutputType="Avi" IsDefaultSettings="true">
+    <ConversionPreset Name="1080p'ye küçült/AVI'ye çevir" OutputType="Avi" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1446,7 +1539,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-c:v mpeg4 -vtag xvid -qscale:v 4 -c:a libmp3lame -qscale:a 2  -id3v2_version 3 -write_id3v1 1 -vf &quot;scale=1920:1080,format=yuv420p&quot;" />
         <OutputFileNameTemplate>(p)(f) (1080p)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate left/To Mkv" OutputType="Mkv" IsDefaultSettings="true">
+    <ConversionPreset Name="Sola döndür/MKV'ye çevir" OutputType="Mkv" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1475,7 +1568,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate left/To Mp4" OutputType="Mp4" IsDefaultSettings="true">
+    <ConversionPreset Name="Sola döndür/MP4'e çevir" OutputType="Mp4" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
@@ -1504,7 +1597,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate left/To Mp4 (low quality)" OutputType="Mp4" IsDefaultSettings="true">
+    <ConversionPreset Name="Sola döndür/MP4'e çevir (düşük kalite)" OutputType="Mp4" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1533,7 +1626,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate left/To Webm" OutputType="Webm" IsDefaultSettings="true">
+    <ConversionPreset Name="Sola döndür/WEBM'e çevir" OutputType="Webm" IsDefaultSettings="true">
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
         <InputTypes>flv</InputTypes>
@@ -1561,7 +1654,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate left/To Ogv" OutputType="Ogv" IsDefaultSettings="true">
+    <ConversionPreset Name="Sola döndür/OGV'ye çevir" OutputType="Ogv" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1589,7 +1682,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate left/To Avi" OutputType="Avi" IsDefaultSettings="true">
+    <ConversionPreset Name="Sola döndür/AVI'ye çevir" OutputType="Avi" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
@@ -1617,7 +1710,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate left/To Png" OutputType="Png" IsDefaultSettings="true">
+    <ConversionPreset Name="Sola döndür/PNG'ye çevir" OutputType="Png" IsDefaultSettings="true">
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
         <InputTypes>cr2</InputTypes>
@@ -1645,7 +1738,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate left/To Webp" OutputType="Webp" IsDefaultSettings="true">
+    <ConversionPreset Name="Sola döndür/WEBP'ye çevir" OutputType="Webp" IsDefaultSettings="true">
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
         <InputTypes>cr2</InputTypes>
@@ -1675,7 +1768,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate left/To Jpg" OutputType="Jpg" IsDefaultSettings="true">
+    <ConversionPreset Name="Sola döndür/JPG'ye çevir" OutputType="Jpg" IsDefaultSettings="true">
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
         <InputTypes>cr2</InputTypes>
@@ -1705,7 +1798,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate right/To Mkv" OutputType="Mkv" IsDefaultSettings="true">
+    <ConversionPreset Name="Sağa döndür/MKV'ye çevir" OutputType="Mkv" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1734,7 +1827,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate right/To Mp4" OutputType="Mp4" IsDefaultSettings="true">
+    <ConversionPreset Name="Sağa döndür/MP4'e çevir" OutputType="Mp4" IsDefaultSettings="true">
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
         <InputTypes>flv</InputTypes>
@@ -1763,7 +1856,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate right/To Mp4 (low quality)" OutputType="Mp4" IsDefaultSettings="true">
+    <ConversionPreset Name="Sağa döndür/MP4'e çevir (düşük kalite)" OutputType="Mp4" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1792,7 +1885,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate right/To Webm" OutputType="Webm" IsDefaultSettings="true">
+    <ConversionPreset Name="Sağa döndür/WEBM'e çevir" OutputType="Webm" IsDefaultSettings="true">
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
         <InputTypes>flv</InputTypes>
@@ -1820,7 +1913,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate right/To Ogv" OutputType="Ogv" IsDefaultSettings="true">
+    <ConversionPreset Name="Sağa döndür/OGV'ye çevir" OutputType="Ogv" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
         <InputTypes>bik</InputTypes>
@@ -1848,7 +1941,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate right/To Avi" OutputType="Avi" IsDefaultSettings="true">
+    <ConversionPreset Name="Sağa döndür/AVI'ye çevir" OutputType="Avi" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>
         <InputTypes>avi</InputTypes>
@@ -1876,7 +1969,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate right/To Png" OutputType="Png" IsDefaultSettings="true">
+    <ConversionPreset Name="Sağa döndür/PNG'ye çevir" OutputType="Png" IsDefaultSettings="true">
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
         <InputTypes>cr2</InputTypes>
@@ -1904,7 +1997,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate right/To Webp" OutputType="Webp" IsDefaultSettings="true">
+    <ConversionPreset Name="Sağa döndür/WEBP'ye çevir" OutputType="Webp" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
@@ -1934,7 +2027,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Rotate right/To Jpg" OutputType="Jpg" IsDefaultSettings="true">
+    <ConversionPreset Name="Sağa döndür/JPG'ye çevir" OutputType="Jpg" IsDefaultSettings="true">
         <InputTypes>xcf</InputTypes>
         <InputTypes>arw</InputTypes>
         <InputTypes>bmp</InputTypes>
@@ -1964,7 +2057,7 @@
         <Settings Key="ImageMaximumSize" Value="0" />
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Tempo - Pitch/To Mp3 (25% slower)" OutputType="Mp3" IsDefaultSettings="true">
+    <ConversionPreset Name="Tempo - Ton/MP3'e çevir (%25 yavaş)" OutputType="Mp3" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
         <InputTypes>avi</InputTypes>
@@ -2001,7 +2094,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-b:a 192k -filter:a &quot;atempo=0.75&quot;" />
         <OutputFileNameTemplate>(p)(f) (slow)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Tempo - Pitch/To Mp3 (25% faster)" OutputType="Mp3" IsDefaultSettings="true">
+    <ConversionPreset Name="Tempo - Ton/MP3'e çevir (%25 hızlı)" OutputType="Mp3" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
         <InputTypes>avi</InputTypes>
@@ -2038,7 +2131,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-b:a 192k -filter:a &quot;atempo=1.25&quot;" />
         <OutputFileNameTemplate>(p)(f) (fast)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Tempo - Pitch/To Mp3 (pitched -1st)" OutputType="Mp3" IsDefaultSettings="true">
+    <ConversionPreset Name="Tempo - Ton/MP3'e çevir (1 yarım ton pes)" OutputType="Mp3" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
         <InputTypes>avi</InputTypes>
@@ -2075,7 +2168,7 @@
         <Settings Key="FFMPEGCustomCommand" Value="-filter:a &quot;rubberband=pitch=0.9438743126816935&quot;" />
         <OutputFileNameTemplate>(p)(f) (-1st)</OutputFileNameTemplate>
     </ConversionPreset>
-    <ConversionPreset Name="Tempo - Pitch/To Mp3 (pitched +1st)" OutputType="Mp3" IsDefaultSettings="true">
+    <ConversionPreset Name="Tempo - Ton/MP3'e çevir (1 yarım ton tiz)" OutputType="Mp3" IsDefaultSettings="true">
         <InputTypes>3gp</InputTypes>
         <InputTypes>3gpp</InputTypes>
         <InputTypes>avi</InputTypes>

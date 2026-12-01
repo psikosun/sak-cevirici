@@ -3,12 +3,12 @@ name: E2E test (install + convert)
 on:
   workflow_dispatch:
     inputs:
-      msi_url:
-        description: MSI URL to test (ignored if build_run_id set)
-        default: https://github.com/psikosun/sak-cevirici-indir/releases/download/v1.0/SakCevirici-setup.msi
       build_run_id:
         description: Build workflow run id whose artifact to test
-        default: ''
+        required: true
+      old_msi_url:
+        description: Older public MSI to install first (upgrade test); empty to skip
+        default: https://github.com/psikosun/sak-cevirici-indir/releases/download/v1.0.1/SakCevirici-setup.msi
 
 permissions:
   actions: read
@@ -17,67 +17,154 @@ permissions:
 jobs:
   e2e:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/download-artifact@v4
-        if: github.event.inputs.build_run_id != ''
         with:
           name: SakCevirici-setup
           run-id: ${{ github.event.inputs.build_run_id }}
           github-token: ${{ github.token }}
           path: art
-      - name: Download and install
+
+      - name: Install old version, then upgrade
         shell: pwsh
         run: |
           Set-Culture tr-TR
-          if (Test-Path art) { Copy-Item (Get-ChildItem art -Recurse -Filter *.msi | Select-Object -First 1).FullName setup.msi } else { Invoke-WebRequest "${{ github.event.inputs.msi_url }}" -OutFile setup.msi }
-          $p = Start-Process msiexec -ArgumentList '/i','setup.msi','/qn','/l*v','install.log' -Wait -PassThru
-          "msiexec exit: $($p.ExitCode)"
-          Get-ItemProperty 'HKCU:\Software\SakCevirici' | Select-Object Path | Format-List
-      - name: Native dependencies of bundled DLLs
+          $ErrorActionPreference = 'Stop'
+          if ("${{ github.event.inputs.old_msi_url }}") {
+            Invoke-WebRequest "${{ github.event.inputs.old_msi_url }}" -OutFile old.msi
+            $p = Start-Process msiexec -ArgumentList '/i','old.msi','/qn','/l*v','install-old.log' -Wait -PassThru
+            "old install exit: $($p.ExitCode)"
+            "old exe: $((Get-ItemProperty 'HKCU:\Software\SakCevirici').Path)"
+          }
+          $msi = (Get-ChildItem art -Recurse -Filter *.msi | Select-Object -First 1).FullName
+          $p = Start-Process msiexec -ArgumentList '/i',"`"$msi`"",'/qn','/l*v','install-new.log' -Wait -PassThru
+          "new install exit: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { exit 1 }
+          "== ARP entries"
+          Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -like '*evirici*' -or $_.DisplayName -like '*File Converter*' } | Format-Table DisplayName,DisplayVersion,Publisher -AutoSize | Out-String -Width 200
+          "== install folder"
+          Get-ChildItem 'C:\Program Files\Şak Çevirici' | Select-Object Name | Format-Wide -Column 3 | Out-String -Width 200
+          "registry Path: $((Get-ItemProperty 'HKCU:\Software\SakCevirici').Path)"
+
+      - name: Branding check (file properties)
         shell: pwsh
         run: |
-          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
-          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC" -Recurse -Filter dumpbin.exe | Where-Object FullName -like '*Hostx64\x64*' | Select-Object -First 1
-          foreach ($f in 'Magick.Native-Q16-x64.dll','ffmpeg.exe','gsdll64.dll','gswin64c.exe') {
-            "=== $f"; & $dumpbin.FullName /dependents "C:\Program Files\Şak Çevirici\$f" | Select-String '\.dll' | ForEach-Object { $_.Line.Trim() }
+          $bad = $false
+          foreach ($f in 'SakCevirici.exe','SakCeviriciExtension.dll') {
+            $vi = (Get-Item "C:\Program Files\Şak Çevirici\$f").VersionInfo
+            "=== $f"
+            $vi | Select-Object FileDescription,ProductName,CompanyName,LegalCopyright,FileVersion,ProductVersion,OriginalFilename,InternalName | Format-List | Out-String
+            $all = ($vi | Format-List * | Out-String)
+            if ($all -match 'File ?Converter') { "!! '$f' contains File Converter"; $bad = $true }
           }
-      - name: Convert like the context menu (Turkish names)
+          if (Test-Path 'C:\Program Files\Şak Çevirici\FileConverter.exe') { "!! old FileConverter.exe still present"; $bad = $true }
+          "BRANDING_OK=$(-not $bad)"
+          if ($bad) { exit 1 }
+
+      - name: Context menu extension (COM) check
+        shell: powershell
+        continue-on-error: true
+        run: |
+          $clsid = '{40F12606-2CC1-4FD9-8FC9-E89B61C63EF4}'
+          New-PSDrive -Name HKCR -PSProvider Registry -Root HKEY_CLASSES_ROOT | Out-Null
+          Get-ItemProperty "HKCR:\CLSID\$clsid\InprocServer32" | Select-Object Assembly,Class,CodeBase | Format-List | Out-String -Width 300
+          Get-ChildItem "HKCR:\*\shellex\ContextMenuHandlers" | Select-Object PSChildName | Out-String
+          $dir = 'C:\t'; New-Item -ItemType Directory -Force $dir | Out-Null
+          Add-Type -AssemblyName System.Drawing
+          $b = New-Object System.Drawing.Bitmap 50,50; $b.Save("$dir\menu.png",[System.Drawing.Imaging.ImageFormat]::Png); $b.Save("$dir\menu2.tif",[System.Drawing.Imaging.ImageFormat]::Tiff)
+          $obj = [Activator]::CreateInstance([type]::GetTypeFromCLSID([guid]$clsid))
+          "COM object type: $($obj.GetType().FullName) from $($obj.GetType().Assembly.Location)"
+          $t = $obj.GetType()
+          $prop = $null; $tt = $t; while ($tt -and -not $prop) { $prop = $tt.GetProperty('SelectedItemPaths',[Reflection.BindingFlags]'Instance,Public,NonPublic'); $tt = $tt.BaseType }
+          $prop.SetValue($obj, [string[]]@("$dir\menu.png","$dir\menu2.tif"), $null)
+          $tt = $t; $m = $null; while ($tt -and -not $m) { $m = $tt.GetMethod('CreateMenu',[Reflection.BindingFlags]'Instance,Public,NonPublic'); $tt = $tt.BaseType }
+          $menu = $m.Invoke($obj, $null)
+          function Dump($items, $indent) { foreach ($i in $items) { if ($i -is [System.Windows.Forms.ToolStripMenuItem]) { "$indent$($i.Text -replace [char]0x200B,'')"; Dump $i.DropDownItems ("$indent  ") } elseif ($i -is [System.Windows.Forms.ToolStripSeparator]) { "$indent----" } } }
+          "== context menu for menu.png + menu2.tif"
+          Dump $menu.Items ''
+
+      - name: Conversions (tif->pdf, png->jpg, resize, merge, pdf->word)
         shell: pwsh
         run: |
           $exe = (Get-ItemProperty 'HKCU:\Software\SakCevirici').Path
+          "exe: $exe"
           $dir = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Şirket Belgeleri'
           New-Item -ItemType Directory -Force $dir | Out-Null
           Add-Type -AssemblyName System.Drawing
-          $bmp = New-Object System.Drawing.Bitmap 400,300
-          $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear([System.Drawing.Color]::Orange); $g.Dispose()
-          $tif = Join-Path $dir 'TARAMA İÇİN Ğ.TIF'; $png = Join-Path $dir 'resim şüç.png'
-          $bmp.Save($tif,[System.Drawing.Imaging.ImageFormat]::Tiff); $bmp.Save($png,[System.Drawing.Imaging.ImageFormat]::Png)
-          (Get-Item $tif).LastWriteTime='2020-01-01'; (Get-Item $png).LastWriteTime='2020-01-01'
-          foreach ($job in @(@('To Pdf',$tif), @('To Jpg',$png))) {
+          function NewImg($w,$h,$path,$fmt) { $b = New-Object System.Drawing.Bitmap $w,$h; $g=[System.Drawing.Graphics]::FromImage($b); $g.Clear([System.Drawing.Color]::Orange); $g.FillEllipse([System.Drawing.Brushes]::Navy,10,10,$w-20,$h-20); $g.Dispose(); $b.Save($path,$fmt); $b.Dispose() }
+          $tif = Join-Path $dir 'TARAMA İÇİN Ğ.TIF'; NewImg 800 600 $tif ([System.Drawing.Imaging.ImageFormat]::Tiff)
+          $png = Join-Path $dir 'resim şüç.png'; NewImg 3000 2000 $png ([System.Drawing.Imaging.ImageFormat]::Png)
+          $png2 = Join-Path $dir 'ikinci.png'; NewImg 1200 1600 $png2 ([System.Drawing.Imaging.ImageFormat]::Png)
+          # text PDF via Edge headless
+          $html = Join-Path $env:TEMP 'metin.html'
+          Set-Content $html '<html><meta charset="utf-8"><body><h1>Merhaba Şak Çevirici</h1><p>Bu bir deneme metnidir: ığüşöç.</p></body></html>' -Encoding utf8
+          $pdfIn = Join-Path $dir 'metin belgesi.pdf'
+          $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"; if (-not (Test-Path $edge)) { $edge = "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" }
+          & $edge --headless --disable-gpu --no-pdf-header-footer "--print-to-pdf=$pdfIn" "file:///$($html -replace '\\','/')" | Out-Null
+          Start-Sleep 5
+          "input pdf exists: $(Test-Path $pdfIn)"
+
+          function Run($argString, $expected, $tag) {
             $psi = New-Object System.Diagnostics.ProcessStartInfo $exe
             $psi.UseShellExecute = $false
-            $psi.Arguments = "--conversion-preset  `"$($job[0])`" `"$($job[1])`""
-            "ARGS: $($psi.Arguments)"
+            $psi.Arguments = $argString
+            "ARGS[$tag]: $argString"
             $p = [System.Diagnostics.Process]::Start($psi)
-            Start-Sleep 20
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            while (-not (Test-Path $expected) -and $sw.Elapsed.TotalSeconds -lt 90) { Start-Sleep 1 }
+            Start-Sleep 4
             Add-Type -AssemblyName System.Windows.Forms
-            $b = New-Object System.Drawing.Bitmap ([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width), ([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height)
-            $gr = [System.Drawing.Graphics]::FromImage($b); $gr.CopyFromScreen(0,0,0,0,$b.Size); $b.Save("$env:GITHUB_WORKSPACE\screen-$($job[0] -replace ' ','').png")
-            if (-not $p.WaitForExit(30000)) { "still running, stopping"; Stop-Process -Id $p.Id -Force }
+            $bm = New-Object System.Drawing.Bitmap ([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width), ([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height)
+            $gr = [System.Drawing.Graphics]::FromImage($bm); $gr.CopyFromScreen(0,0,0,0,$bm.Size); $bm.Save("$env:GITHUB_WORKSPACE\screen-$tag.png")
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+            Get-Process explorer -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | ForEach-Object { $_.CloseMainWindow() | Out-Null }
+            $ok = Test-Path $expected
+            "RESULT[$tag]: $ok  ($expected)"
+            return $ok
           }
-          "== $dir"; Get-ChildItem $dir | Format-Table Name,Length,LastWriteTime
+          $r = @{}
+          $r.pdf    = Run "--conversion-preset  `"PDF'e çevir`" `"$tif`"" (Join-Path $dir 'TARAMA İÇİN Ğ.pdf') 'tif2pdf'
+          $r.jpg    = Run "--conversion-preset  `"JPG'ye çevir`" `"$png`"" (Join-Path $dir 'resim şüç.jpg') 'png2jpg'
+          $r.r1280  = Run "--conversion-preset  `"Yeniden boyutlandır/En fazla 1280px (JPG)`" `"$png`" `"$png2`"" (Join-Path $dir 'ikinci-1280px.jpg') 'resize1280'
+          $r.r50    = Run "--conversion-preset  `"Yeniden boyutlandır/%50 küçült (JPG)`" `"$png`"" (Join-Path $dir 'resim şüç-%50.jpg') 'resize50'
+          $mergeOut = Join-Path $dir 'ikinci - birleştirilmiş.pdf'
+          $r.merge  = Run "--merge-pdf `"$tif`" `"$png2`" `"$pdfIn`"" $mergeOut 'merge'
+          $r.word   = Run "--pdf-to-word `"$pdfIn`"" (Join-Path $dir 'metin belgesi.docx') 'pdf2word'
+          Start-Sleep 3
+
+          "== output folder"; Get-ChildItem $dir | Format-Table Name,Length,LastWriteTime -AutoSize | Out-String -Width 200
+          "== image sizes"
+          foreach ($f in 'resim şüç-1280px.jpg','ikinci-1280px.jpg','resim şüç-%50.jpg','resim şüç.jpg') { $p = Join-Path $dir $f; if (Test-Path $p) { $i = [System.Drawing.Image]::FromFile($p); "$f : $($i.Width)x$($i.Height)"; $i.Dispose() } }
+          if (Test-Path $mergeOut) { $txt = [IO.File]::ReadAllText($mergeOut, [Text.Encoding]::GetEncoding(28591)); "merged pdf pages (/Type /Page): $(([regex]::Matches($txt,'/Type\s*/Page[^s]')).Count)" }
+          $docx = Join-Path $dir 'metin belgesi.docx'
+          if (Test-Path $docx) { Add-Type -AssemblyName System.IO.Compression.FileSystem; $z=[IO.Compression.ZipFile]::OpenRead($docx); $e=$z.GetEntry('word/document.xml'); $sr=New-Object IO.StreamReader($e.Open()); $x=$sr.ReadToEnd(); $sr.Close(); $z.Dispose(); "docx text: $(([regex]::Matches($x,'<w:t[^>]*>([^<]*)</w:t>') | ForEach-Object { $_.Groups[1].Value }) -join ' | ')" }
+          "== settings presets (first 12)"
+          ([xml](Get-Content "$env:LOCALAPPDATA\SakCevirici\Settings.user.xml" -Encoding utf8)).Settings.ConversionPreset | Select-Object -First 12 -ExpandProperty Name
           New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\diag" | Out-Null
           Copy-Item "$env:LOCALAPPDATA\SakCevirici\*" "$env:GITHUB_WORKSPACE\diag" -Recurse -ErrorAction SilentlyContinue
-          Get-ChildItem "$env:LOCALAPPDATA\SakCevirici" -Recurse -Filter *.log | Sort-Object FullName | ForEach-Object { "----- $($_.FullName)"; Get-Content $_.FullName }
-          $ok = (Test-Path (Join-Path $dir 'TARAMA İÇİN Ğ.pdf')) -and (Test-Path (Join-Path $dir 'resim şüç.jpg'))
-          "OUTPUTS_OK=$ok"
-          if (-not $ok) { exit 1 } else { exit 0 }
+          $r.GetEnumerator() | ForEach-Object { "SUMMARY $($_.Key)=$($_.Value)" }
+          if ($r.Values -contains $false) { exit 1 } else { exit 0 }
+
+      - name: Settings/About screenshot
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $exe = (Get-ItemProperty 'HKCU:\Software\SakCevirici').Path
+          $p = Start-Process $exe -ArgumentList '--settings' -PassThru
+          Start-Sleep 8
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $bm = New-Object System.Drawing.Bitmap ([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width), ([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height)
+          $gr = [System.Drawing.Graphics]::FromImage($bm); $gr.CopyFromScreen(0,0,0,0,$bm.Size); $bm.Save("$env:GITHUB_WORKSPACE\screen-settings.png")
+          Stop-Process -Id $p.Id -Force
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: e2e-logs
           path: |
-            install.log
+            install-*.log
             diag/**
             screen-*.png

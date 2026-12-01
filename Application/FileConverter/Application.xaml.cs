@@ -37,8 +37,8 @@ namespace FileConverter
     {
         private static readonly Version Version = new Version()
                                                       {
-                                                          Major = 2,
-                                                          Minor = 2,
+                                                          Major = 1,
+                                                          Minor = 1,
                                                           Patch = 0,
                                                       };
 
@@ -48,6 +48,7 @@ namespace FileConverter
         private bool verbose;
         private bool showSettings;
         private bool showHelp;
+        private string specialCommand;
 
         [DllImport("kernel32.dll")]
         static extern bool AttachConsole(uint dwProcessId);
@@ -218,9 +219,9 @@ namespace FileConverter
         private void Initialize()
         {
 #if BUILD32
-            Diagnostics.Debug.Log("File Converter v" + ApplicationVersion.ToString() + " (32 bits)");
+            Diagnostics.Debug.Log("Şak Çevirici v" + ApplicationVersion.ToString() + " (32 bits)");
 #else
-            Diagnostics.Debug.Log("File Converter v" + ApplicationVersion.ToString() + " (64 bits)");
+            Diagnostics.Debug.Log("Şak Çevirici v" + ApplicationVersion.ToString() + " (64 bits)");
 #endif
 
             // Retrieve arguments.
@@ -362,6 +363,11 @@ namespace FileConverter
                             index++;
                             break;
 
+                        case "merge-pdf":
+                        case "pdf-to-word":
+                            this.specialCommand = parameterTitle;
+                            break;
+
                         case "verbose":
                             {
                                 this.verbose = true;
@@ -388,7 +394,7 @@ namespace FileConverter
             ISettingsService settingsService = Ioc.Default.GetRequiredService<ISettingsService>();
             if (settingsService.Settings == null)
             {
-                Debug.LogError(errorCode: 0x04, "Can't load File Converter settings. The application will now shutdown, if you want to fix the problem yourself please edit or delete the file: C:\\Users\\UserName\\AppData\\Local\\SakCevirici\\Settings.user.xml.");
+                Debug.LogError(errorCode: 0x04, "Can't load Şak Çevirici settings. The application will now shutdown, if you want to fix the problem yourself please edit or delete the file: C:\\Users\\UserName\\AppData\\Local\\SakCevirici\\Settings.user.xml.");
                 Application.AskForShutdown();
                 return;
             }
@@ -413,6 +419,28 @@ namespace FileConverter
                     Application.AskForShutdown();
                     return;
                 }
+            }
+
+            if (this.specialCommand != null)
+            {
+                IConversionService specialConversionService = Ioc.Default.GetRequiredService<IConversionService>();
+                Debug.Log($"Create jobs for command: '{this.specialCommand}'");
+                if (this.specialCommand == "merge-pdf")
+                {
+                    ConversionPreset mergePreset = new ConversionPreset("PDF birleştir", OutputType.Pdf, "pdf");
+                    specialConversionService.RegisterConversionJob(new ConversionJob_PdfMerge(mergePreset, filePaths));
+                }
+                else
+                {
+                    ConversionPreset wordPreset = new ConversionPreset("PDF'ten Word'e", OutputType.Pdf, "pdf");
+                    foreach (string inputFilePath in filePaths)
+                    {
+                        specialConversionService.RegisterConversionJob(new ConversionJob_PdfToWord(wordPreset, inputFilePath));
+                    }
+                }
+
+                this.needToRunConversionThread = true;
+                return;
             }
 
             if (conversionPreset != null)

@@ -8,8 +8,10 @@
     <OutputType>WinExe</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>FileConverter</RootNamespace>
-    <AssemblyName>FileConverter</AssemblyName>
+    <AssemblyName>SakCevirici</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
     <FileAlignment>512</FileAlignment>
     <ProjectTypeGuids>{60dc8134-eba5-43b8-bcc9-bb4bc16c2548};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <WarningLevel>4</WarningLevel>
@@ -122,6 +124,8 @@
     <Compile Include="ConversionJobs\ConversionJob_Ico.cs" />
     <Compile Include="ConversionJobs\ConversionJob_Excel.cs" />
     <Compile Include="ConversionJobs\ConversionJob_Word.cs" />
+    <Compile Include="ConversionJobs\ConversionJob_PdfMerge.cs" />
+    <Compile Include="ConversionJobs\ConversionJob_PdfToWord.cs" />
     <Compile Include="ConversionJobs\ConversionJob_ImageMagick.cs" />
     <Compile Include="ConversionJobs\ConversionState.cs" />
     <Compile Include="ConversionJobs\VideoEncodingSpeed.cs" />
@@ -347,7 +351,6 @@
     <Resource Include="Resources\GitHub-Documentation-Icon.png" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Resources\FileConverterUsage.gif" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Resources\WebSite-Icon.png" />
@@ -407,6 +410,9 @@
     </PackageReference>
     <PackageReference Include="NetOffice.PowerPoint">
       <Version>1.7.4.11</Version>
+    </PackageReference>
+    <PackageReference Include="PdfPig">
+      <Version>0.1.16</Version>
     </PackageReference>
     <PackageReference Include="NetOffice.Word">
       <Version>1.7.4.11</Version>

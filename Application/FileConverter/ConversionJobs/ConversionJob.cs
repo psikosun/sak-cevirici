@@ -232,6 +232,16 @@ namespace FileConverter.ConversionJobs
             this.OutputFilePaths = outputFilePaths;
             if (this.OutputFilePaths.Length == 0)
             {
+                // Şak Çevirici: bazı işler (PDF birleştir, PDF'ten Word'e) çıktı yolunu kendisi belirler.
+                string[] predefinedOutputFilePaths = this.GetPredefinedOutputFilePaths();
+                if (predefinedOutputFilePaths != null && predefinedOutputFilePaths.Length > 0)
+                {
+                    this.OutputFilePaths = predefinedOutputFilePaths;
+                }
+            }
+
+            if (this.OutputFilePaths.Length == 0)
+            {
                 int outputFilesCount = this.GetOutputFilesCount();
                 this.OutputFilePaths = new string[outputFilesCount];
             }
@@ -376,6 +386,11 @@ namespace FileConverter.ConversionJobs
 
             this.CancelIsRequested = true;
             this.ConversionFailed(Properties.Resources.ErrorCanceled);
+        }
+
+        protected virtual string[] GetPredefinedOutputFilePaths()
+        {
+            return null;
         }
 
         protected virtual int GetOutputFilesCount()

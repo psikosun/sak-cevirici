@@ -88,7 +88,22 @@ namespace FileConverterExtension
                 }
             }
 
-            return false;
+            return this.CanMergePdf() || this.CanConvertPdfToWord();
+        }
+
+        private static readonly HashSet<string> MergeableExtensions = new HashSet<string>
+        {
+            "pdf", "jpg", "jpeg", "jfif", "png", "tif", "tiff", "bmp", "gif", "webp", "heic", "heif", "avif",
+        };
+
+        private bool CanMergePdf()
+        {
+            return this.SelectedItemPaths.Count() >= 2 && this.extensionCache.Count > 0 && this.extensionCache.All(MergeableExtensions.Contains);
+        }
+
+        private bool CanConvertPdfToWord()
+        {
+            return this.extensionCache.Count == 1 && this.extensionCache.Contains("pdf");
         }
 
         protected override ContextMenuStrip CreateMenu()
@@ -163,10 +178,33 @@ namespace FileConverterExtension
                 }
 
                 root.DropDownItems.Add(subItem);
-                subItem.Click += (sender, args) => this.ConvertFiles(menuEntry.PresetReference.FullName);
+                subItem.Click += (sender, args) => this.ConvertFiles("--conversion-preset  \"" + menuEntry.PresetReference.FullName + "\"");
             }
 
-            if (this.menuEntries.Count > 0)
+            // Şak Çevirici özel komutları.
+            if (this.CanMergePdf() || this.CanConvertPdfToWord())
+            {
+                if (this.menuEntries.Count > 0)
+                {
+                    fileConverterItem.DropDownItems.Add(new ToolStripSeparator());
+                }
+
+                if (this.CanMergePdf())
+                {
+                    ToolStripMenuItem mergeItem = new ToolStripMenuItem { Text = "PDF birleştir (tek PDF yap)" };
+                    mergeItem.Click += (sender, args) => this.ConvertFiles("--merge-pdf");
+                    fileConverterItem.DropDownItems.Add(mergeItem);
+                }
+
+                if (this.CanConvertPdfToWord())
+                {
+                    ToolStripMenuItem wordItem = new ToolStripMenuItem { Text = "PDF'ten Word'e çevir" };
+                    wordItem.Click += (sender, args) => this.ConvertFiles("--pdf-to-word");
+                    fileConverterItem.DropDownItems.Add(wordItem);
+                }
+            }
+
+            if (this.menuEntries.Count > 0 || this.CanMergePdf() || this.CanConvertPdfToWord())
             {
                 fileConverterItem.DropDownItems.Add(new ToolStripSeparator());
             }
@@ -174,7 +212,7 @@ namespace FileConverterExtension
             {
                 ToolStripMenuItem subItem = new ToolStripMenuItem
                 {
-                    Text = "Configure presets...",
+                    Text = "Ön ayarları düzenle...",
                     Image = new Icon(Properties.Resources.SettingsIcon, SystemInformation.SmallIconSize).ToBitmap(),
                 };
 
@@ -273,13 +311,13 @@ namespace FileConverterExtension
         {
             if (string.IsNullOrEmpty(PathHelpers.FileConverterPath))
             {
-                MessageBox.Show("Can't retrieve the file converter executable path. You should try to reinstall the application.");
+                MessageBox.Show("Şak Çevirici programının yolu bulunamadı. Lütfen programı yeniden kurun.");
                 return;
             }
 
             if (!File.Exists(PathHelpers.FileConverterPath))
             {
-                MessageBox.Show($"Can't find the file converter executable ({PathHelpers.FileConverterPath}). You should try to reinstall the application.");
+                MessageBox.Show($"Şak Çevirici programı bulunamadı ({PathHelpers.FileConverterPath}). Lütfen programı yeniden kurun.");
                 return;
             }
 
@@ -298,26 +336,23 @@ namespace FileConverterExtension
             Process exeProcess = Process.Start(processStartInfo);
         }
 
-        private void ConvertFiles(string presetName)
+        private void ConvertFiles(string commandArguments)
         {
             if (string.IsNullOrEmpty(PathHelpers.FileConverterPath))
             {
-                MessageBox.Show("Can't retrieve the file converter executable path. You should try to reinstall the application.");
+                MessageBox.Show("Şak Çevirici programının yolu bulunamadı. Lütfen programı yeniden kurun.");
                 return;
             }
 
             if (!File.Exists(PathHelpers.FileConverterPath))
             {
-                MessageBox.Show($"Can't find the file converter executable ({PathHelpers.FileConverterPath}). You should try to reinstall the application.");
+                MessageBox.Show($"Şak Çevirici programı bulunamadı ({PathHelpers.FileConverterPath}). Lütfen programı yeniden kurun.");
                 return;
             }
 
             void BuildConversionPresetArgument(StringBuilder sb)
             {
-                sb.Append("--conversion-preset ");
-                sb.Append(" \"");
-                sb.Append(presetName);
-                sb.Append("\"");
+                sb.Append(commandArguments);
             }
 
             // Build arguments string.

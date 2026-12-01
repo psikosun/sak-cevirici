@@ -172,10 +172,10 @@
     <value>Eğer beğendiysen işimde bana yardımcı olmayı unutma :)</value>
   </data>
   <data name="DownloadAndInstallButtonDescription" xml:space="preserve">
-    <value>Güncelleme arkaplanda iniyor olacak, ve Şak Çevirici'dan çıktığınızda kurulacak.</value>
+    <value>Güncelleme arkaplanda iniyor olacak, ve Şak Çevirici'den çıktığınızda kurulacak.</value>
   </data>
   <data name="DownloadAndInstallButtonTitle" xml:space="preserve">
-    <value>Şak Çevirici'dan çıktığımda kur</value>
+    <value>Şak Çevirici'den çıktığımda kur</value>
   </data>
   <data name="Encoding" xml:space="preserve">
     <value>Şifreleniyor :</value>
@@ -190,7 +190,7 @@
     <value>Bu, Windows gezgini ile birleşik çalıştığı anlamına geliyor.</value>
   </data>
   <data name="FileConverterStartHelp3" xml:space="preserve">
-    <value>Şak Çevirici'ı kullanmak için lütfen dosya gezginini açın ve Şak Çevirici komutlarını bulacağınız bağlam menüsüne ulaşmak için istediğiniz herhangi bir dosyaya sağ tıklayın (tüm uyumlu dosya türleri için readme dosyasına bakın).</value>
+    <value>Şak Çevirici'yi kullanmak için Dosya Gezgini'nde dönüştürmek istediğiniz dosyaya sağ tıklayın ve "Şak Çevirici" menüsünden hedef biçimi seçin. Dönüştürülen dosya, orijinal dosyanın bulunduğu klasöre kaydedilir.</value>
   </data>
   <data name="FileNameTemplate" xml:space="preserve">
     <value>Dosya ismi şablonu</value>
@@ -220,10 +220,10 @@
     <value>Hiçbiri</value>
   </data>
   <data name="InstallButtonDescription" xml:space="preserve">
-    <value>Güncelleme indirildi. Şak Çevirici'dan çıkın ve şimdi kurun.</value>
+    <value>Güncelleme indirildi. Şak Çevirici'den çıkın ve şimdi kurun.</value>
   </data>
   <data name="InstallButtonTitle" xml:space="preserve">
-    <value>Ben Şak Çevirici'dan çıktığımda kur</value>
+    <value>Ben Şak Çevirici'den çıktığımda kur</value>
   </data>
   <data name="IssueButtonDescription" xml:space="preserve">
     <value>Bir problem raporla</value>
