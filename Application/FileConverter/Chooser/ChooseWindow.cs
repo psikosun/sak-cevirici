@@ -212,7 +212,12 @@ namespace FileConverter.Chooser
             this.groupsPanel.Children.Clear();
             StackPanel otherGroups = new StackPanel();
             int otherCount = 0;
-            foreach (string group in FormatCatalog.Groups)
+            // Dosyanın kendi türünün grubu (ör. PPTX için "Sunum") en üstte gösterilir.
+            HashSet<string> extensions = new HashSet<string>(this.files.Select(FormatCatalog.GetExtension));
+            List<string> orderedGroups = FormatCatalog.Groups
+                .OrderBy(g => FormatCatalog.Targets.Any(t => t.Group == g && t.SameExtensions.Any(extensions.Contains)) ? 0 : 1)
+                .ToList();
+            foreach (string group in orderedGroups)
             {
                 List<Tuple<ConversionTarget, TargetAvailability>> items = FormatCatalog.Targets
                     .Where(t => t.Group == group)
