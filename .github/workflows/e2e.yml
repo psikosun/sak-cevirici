@@ -59,7 +59,7 @@ jobs:
             if (($vi | Format-List * | Out-String) -match 'File ?Converter') { "!! $f contains File Converter"; $bad = $true }
           }
           # Every managed assembly referenced (recursively) by the app must be installed or in the framework.
-          $missing = @(); $seen = @{}
+          $missing = @(); $seen = @{}; $parent = @{}
           $queue = New-Object System.Collections.Queue
           $queue.Enqueue([Reflection.AssemblyName]::GetAssemblyName("$dir\SakCevirici.exe"))
           while ($queue.Count -gt 0) {
@@ -69,9 +69,10 @@ jobs:
             $local = Join-Path $dir ($an.Name + '.dll'); if ($an.Name -eq 'SakCevirici') { $local = "$dir\SakCevirici.exe" }
             if (Test-Path $local) { try { $asm = [Reflection.Assembly]::ReflectionOnlyLoadFrom($local) } catch { } }
             if (-not $asm) { try { $asm = [Reflection.Assembly]::ReflectionOnlyLoad($an.FullName) } catch { } }
-            if (-not $asm) { try { $asm = [Reflection.Assembly]::Load($an.Name) } catch { } }
-            if (-not $asm) { $missing += $an.FullName; continue }
-            foreach ($r in $asm.GetReferencedAssemblies()) { $queue.Enqueue($r) }
+            if (-not $asm) { try { $asm = [Reflection.Assembly]::Load($an.FullName); "runtime-unified: $($an.FullName) -> $($asm.FullName) (from $($parent[$an.Name]))" } catch { } }
+  if (-not $asm) { try { $asm = [Reflection.Assembly]::Load($an.Name) } catch { } }
+            if (-not $asm) { $missing += "$($an.FullName) (from $($parent[$an.Name]))"; continue }
+            foreach ($r in $asm.GetReferencedAssemblies()) { if (-not $parent.ContainsKey($r.Name)) { $parent[$r.Name] = $an.Name }; $queue.Enqueue($r) }
           }
           "checked assemblies: $($seen.Count)"
           if ($missing.Count) { "!! MISSING ASSEMBLIES:"; $missing; $bad = $true } else { "DEPENDENCIES_OK" }
